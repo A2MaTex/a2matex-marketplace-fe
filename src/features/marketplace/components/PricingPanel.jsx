@@ -1,10 +1,14 @@
-import { FiAlertCircle, FiCheckCircle, FiLock, FiRefreshCw } from "react-icons/fi";
-import Button from "@/common/components/common/Button";
+import { FiCheckCircle, FiLock, FiLogIn, FiRefreshCw, FiShoppingCart } from "react-icons/fi";
+import { Alert, Button } from "@/common/components/ui";
 import { hasActiveProductAccess } from "@/features/commerce/model/entitlementAccess";
 import { formatBalance, isZeroAmount } from "@/features/commerce/model/money";
 import { formatOfferDuration, formatVnd } from "../utils/formatVnd";
 import styles from "./PricingPanel.module.css";
 
+/**
+ * Purchase panel for the selected offer. `children` is the plan picker.
+ * All purchase states come from usePurchase / useProductAccess.
+ */
 export default function PricingPanel({
   offer,
   productId,
@@ -16,132 +20,140 @@ export default function PricingPanel({
   accessLoading,
   accessError,
   onRetryAccess,
+  children,
 }) {
   const offerBlocked = purchase.blockedOfferIds.has(offer.id);
   const blocked = offerBlocked || purchase.productPurchaseBlocked;
-  const hasCurrentAccess = hasActiveProductAccess(
-    activeEntitlements,
-    productId,
-  );
-  const isCurrentOffer =
-    hasCurrentAccess && currentOfferId === offer.id;
+  const hasCurrentAccess = hasActiveProductAccess(activeEntitlements, productId);
+  const isCurrentOffer = hasCurrentAccess && currentOfferId === offer.id;
   const isLockedOffer = hasCurrentAccess && !isCurrentOffer;
-  const checkingAccess =
-    isAuthenticated && accessLoading && !hasCurrentAccess;
-  const accessCheckFailed =
-    isAuthenticated && Boolean(accessError) && !hasCurrentAccess;
+  const checkingAccess = isAuthenticated && accessLoading && !hasCurrentAccess;
+  const accessCheckFailed = isAuthenticated && Boolean(accessError) && !hasCurrentAccess;
+  const canShowNotes = !hasCurrentAccess && !checkingAccess && !accessCheckFailed;
   const returnTo = `/products/${productId}`;
-  return (
-    <aside className={styles.panel} aria-label="Selected offer summary">
-      <span className={styles.eyebrow}>Offer summary</span>
-      <h2>{offer.type === "ONE_TIME" ? "One-time access" : "Subscription access"}</h2>
-      <div className={styles.price}>{formatVnd(offer.priceAmount)}</div>
 
-      <dl className={styles.details}>
-        <div><dt>Access period</dt><dd>{formatOfferDuration(offer)}</dd></div>
-        <div><dt>Offer type</dt><dd>{offer.type === "ONE_TIME" ? "One-time" : "Recurring period"}</dd></div>
-      </dl>
-
-      {isAuthenticated && !hasCurrentAccess ? (
-        <div className={styles.balance}>
-          <span>Available balance</span>
-          <strong>{formatBalance(balance)} VND</strong>
-        </div>
-      ) : null}
-
-      {!hasCurrentAccess && !checkingAccess && !accessCheckFailed && purchase.hasUnresolvedOrderIntent ? (
-        <div className={styles.pendingNote}>
-          <FiRefreshCw aria-hidden="true" />
-          <p>
-            A previous checkout did not receive a conclusive response. Its
-            original request key is preserved for safe review.
-          </p>
-        </div>
-      ) : null}
-
-      {!hasCurrentAccess && !checkingAccess && !accessCheckFailed && blocked ? (
-        <div className={styles.blockedNote} role="status">
-          <FiAlertCircle aria-hidden="true" />
-          <p>
-            {purchase.productPurchaseBlocked
-              ? "Purchasing is unavailable for this product. Contact support for help with revoked access."
-              : "This one-time offer was already used. Choose a subscription offer instead."}
-          </p>
-        </div>
-      ) : null}
-
-      {!isAuthenticated ? (
+  const renderAction = () => {
+    if (!isAuthenticated) {
+      return (
         <Button
-          href={`/login?returnTo=${encodeURIComponent(returnTo)}`}
+          to={`/login?returnTo=${encodeURIComponent(returnTo)}`}
           size="lg"
-          leftIcon={<FiLock />}
-          className={styles.purchaseButton}
+          fullWidth
+          leftIcon={<FiLogIn />}
         >
-          Sign in to purchase
+          Sign in to buy
         </Button>
-      ) : checkingAccess ? (
-        <Button
-          size="lg"
-          loading
-          disabled
-          className={styles.purchaseButton}
-        >
+      );
+    }
+    if (checkingAccess) {
+      return (
+        <Button size="lg" fullWidth loading disabled>
           Checking access
         </Button>
-      ) : accessCheckFailed ? (
-        <Button
-          size="lg"
-          leftIcon={<FiRefreshCw />}
-          onClick={onRetryAccess}
-          className={styles.purchaseButton}
-        >
+      );
+    }
+    if (accessCheckFailed) {
+      return (
+        <Button size="lg" fullWidth leftIcon={<FiRefreshCw />} onClick={onRetryAccess}>
           Retry access check
         </Button>
-      ) : isCurrentOffer ? (
-        <Button
-          href="/my-products"
-          size="lg"
-          leftIcon={<FiCheckCircle />}
-          className={styles.purchaseButton}
-        >
-          View in My Products
+      );
+    }
+    if (isCurrentOffer) {
+      return (
+        <Button to="/my-products" size="lg" fullWidth leftIcon={<FiCheckCircle />}>
+          View in My products
         </Button>
-      ) : isLockedOffer ? (
-        <Button
-          size="lg"
-          disabled
-          leftIcon={<FiLock />}
-          className={`${styles.purchaseButton} ${styles.lockedButton}`}
-        >
+      );
+    }
+    if (isLockedOffer) {
+      return (
+        <Button size="lg" fullWidth disabled leftIcon={<FiLock />}>
           Locked
         </Button>
-      ) : purchase.hasUnresolvedOrderIntent ? (
+      );
+    }
+    if (purchase.hasUnresolvedOrderIntent) {
+      return (
         <Button
           size="lg"
+          fullWidth
           leftIcon={<FiRefreshCw />}
           onClick={purchase.reviewPendingPurchase}
-          className={styles.purchaseButton}
         >
           Review pending purchase
         </Button>
-      ) : (
-        <Button
-          size="lg"
-          disabled={blocked}
-          leftIcon={<FiLock />}
-          onClick={() => purchase.openConfirmation(offer)}
-          className={styles.purchaseButton}
-        >
-          {isZeroAmount(offer.priceAmount) ? "Get access" : "Buy now"}
-        </Button>
+      );
+    }
+    return (
+      <Button
+        size="lg"
+        fullWidth
+        disabled={blocked}
+        leftIcon={<FiShoppingCart />}
+        onClick={() => purchase.openConfirmation(offer)}
+      >
+        {isZeroAmount(offer.priceAmount) ? "Get access" : "Buy now"}
+      </Button>
+    );
+  };
+
+  return (
+    <aside className={styles.panel} aria-label="Purchase">
+      {hasCurrentAccess && (
+        <Alert tone="success" title="You own this product">
+          Open it from My products or the Launcher.
+        </Alert>
       )}
 
-      <p className={styles.purchaseFootnote}>
+      {children}
+
+      <div className={styles.summary}>
+        <div className={styles.priceRow}>
+          <span className={styles.price}>{formatVnd(offer.priceAmount)}</span>
+          <span className={styles.period}>/ {formatOfferDuration(offer).toLowerCase()}</span>
+        </div>
+        <dl className={styles.details}>
+          <div>
+            <dt>Plan</dt>
+            <dd>{offer.type === "ONE_TIME" ? "One-time payment" : "Subscription"}</dd>
+          </div>
+          <div>
+            <dt>Access period</dt>
+            <dd>{formatOfferDuration(offer)}</dd>
+          </div>
+          {isAuthenticated && !hasCurrentAccess && (
+            <div>
+              <dt>Your balance</dt>
+              <dd className={styles.mono}>{formatBalance(balance)} VND</dd>
+            </div>
+          )}
+        </dl>
+      </div>
+
+      {canShowNotes && purchase.hasUnresolvedOrderIntent && (
+        <Alert tone="warning" title="Previous checkout unconfirmed">
+          We didn't get a clear response for an earlier checkout. Review it before buying
+          again; its request key is kept so you won't be charged twice.
+        </Alert>
+      )}
+
+      {canShowNotes && blocked && (
+        <Alert tone="danger">
+          {purchase.productPurchaseBlocked
+            ? "Purchasing is unavailable for this product. Contact support for help with revoked access."
+            : "This one-time plan was already used. Choose a subscription plan instead."}
+        </Alert>
+      )}
+
+      {renderAction()}
+
+      <p className={styles.footnote}>
         {isCurrentOffer
-          ? "This package matches your latest paid order."
+          ? "This plan matches your latest paid order."
           : isLockedOffer
-            ? "Current access must end before another package can be purchased."
-            : "The server verifies the current price and access eligibility."}
+            ? "Your current access must end before you can buy another plan."
+            : "The final price and eligibility are confirmed by the server at checkout."}
       </p>
     </aside>
   );

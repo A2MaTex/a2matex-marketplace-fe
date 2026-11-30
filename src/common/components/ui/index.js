@@ -3,6 +3,8 @@ export { Button, IconButton, Spinner } from "./Button/Button";
 export {
   FormField,
   Input,
+  PasswordInput,
+  TextField,
   Textarea,
   Select,
   SearchInput,

@@ -9,7 +9,7 @@ import {
   FiShield,
   FiX,
 } from "react-icons/fi";
-import Button from "@/common/components/common/Button";
+import { Button } from "@/common/components/ui";
 import { formatOfferDuration } from "@/features/marketplace/utils/formatVnd";
 import { formatBalance, formatVndAmount } from "../model/money";
 import PurchaseResult from "./PurchaseResult";
@@ -118,12 +118,12 @@ export default function PurchaseConfirmationDialog({
         <>
           <Button variant="ghost" onClick={purchase.closeDialog}>Close</Button>
           {needsProfile ? (
-            <Button href={`/profile?returnTo=${encodeURIComponent(returnTo)}`}>
+            <Button to={`/profile?returnTo=${encodeURIComponent(returnTo)}`}>
               Complete profile
             </Button>
           ) : null}
           {needsLogin ? (
-            <Button href={`/login?returnTo=${encodeURIComponent(returnTo)}`}>
+            <Button to={`/login?returnTo=${encodeURIComponent(returnTo)}`}>
               Sign in again
             </Button>
           ) : null}

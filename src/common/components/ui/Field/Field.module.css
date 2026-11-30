@@ -5,6 +5,13 @@
   min-width: 0;
 }
 
+.labelRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
 .label {
   color: var(--color-text);
   font-size: var(--text-sm);
@@ -99,8 +106,44 @@
   width: 100%;
 }
 
-.withIcon .control {
+.hasLeft .control {
   padding-left: 36px;
+}
+
+.hasRight .control {
+  padding-right: 44px;
+}
+
+.rightSlot {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  display: inline-flex;
+  transform: translateY(-50%);
+}
+
+.reveal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text-subtle);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.reveal:hover {
+  background: var(--color-surface-hover);
+  color: var(--color-text);
+}
+
+.reveal:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 .leftIcon {

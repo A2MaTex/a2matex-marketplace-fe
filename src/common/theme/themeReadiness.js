@@ -4,13 +4,25 @@
  * always shown in the dark theme and the theme toggle is hidden there.
  *
  * Each redesign phase adds its routes here.
- * Keep THEMED_PATH_PREFIXES in sync with the inline script in index.html.
+ * Keep both lists in sync with the inline script in index.html.
  */
-export const THEMED_PATH_PREFIXES = ["/design-system"];
+export const THEMED_EXACT_PATHS = ["/"];
+
+export const THEMED_PATH_PREFIXES = [
+  "/design-system",
+  "/products",
+  "/publishers",
+  "/launcher",
+  "/studio",
+  "/terms",
+  "/privacy",
+  "/login",
+  "/register",
+  "/auth",
+];
 
 export const isThemeReadyPath = (pathname = "/") =>
+  THEMED_EXACT_PATHS.includes(pathname) ||
   THEMED_PATH_PREFIXES.some(
-    (prefix) =>
-      pathname === prefix ||
-      pathname.startsWith(prefix.endsWith("/") ? prefix : `${prefix}/`),
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );

@@ -1,17 +1,32 @@
-import { FiAlertTriangle, FiPackage, FiRefreshCw } from "react-icons/fi";
-import MarketplacePagination from "./MarketplacePagination";
+import { FiPackage, FiSearch } from "react-icons/fi";
+import {
+  Button,
+  EmptyState,
+  ErrorState,
+  Pagination,
+  Skeleton,
+} from "@/common/components/ui";
 import ProductCard from "./ProductCard";
 import styles from "./ProductGrid.module.css";
 
-const ProductSkeleton = () => (
-  <div className={styles.skeleton} aria-hidden="true">
-    <span className={styles.skeletonVisual} />
-    <span />
-    <span />
-    <span />
-  </div>
-);
+function ProductSkeleton() {
+  return (
+    <div className={styles.skeleton} aria-hidden="true">
+      <Skeleton height="auto" radius={0} className={styles.skeletonVisual} />
+      <div className={styles.skeletonBody}>
+        <Skeleton width="70%" height={16} />
+        <Skeleton width="40%" height={12} />
+        <Skeleton height={12} />
+        <Skeleton width="85%" height={12} />
+      </div>
+    </div>
+  );
+}
 
+/**
+ * Product grid with loading, error, empty and paging states.
+ * `data`: { items, page, totalPages, totalItems }
+ */
 const ProductGrid = ({
   data,
   loading,
@@ -19,65 +34,66 @@ const ProductGrid = ({
   query,
   onRetry,
   onPageChange,
+  onClearQuery,
+  emptyTitle = "No published tools yet",
+  emptyDescription = "Published products will appear here when they are ready.",
+  skeletonCount = 8,
+  showPublisher = true,
 }) => {
   const hasProducts = data.items.length > 0;
 
+  if (error) {
+    return (
+      <ErrorState
+        title="Products couldn't be loaded"
+        message={error.message}
+        onRetry={onRetry}
+      />
+    );
+  }
+
+  if (loading && !hasProducts) {
+    return (
+      <div className={styles.grid} aria-busy="true" aria-label="Loading products">
+        {Array.from({ length: skeletonCount }, (_, index) => (
+          <ProductSkeleton key={index} />
+        ))}
+      </div>
+    );
+  }
+
+  if (!hasProducts) {
+    return query ? (
+      <EmptyState
+        icon={<FiSearch />}
+        title={`No tools match “${query}”`}
+        description="Try a different product name or a shorter search."
+        action={
+          onClearQuery ? (
+            <Button variant="secondary" onClick={onClearQuery}>
+              Clear search
+            </Button>
+          ) : null
+        }
+      />
+    ) : (
+      <EmptyState icon={<FiPackage />} title={emptyTitle} description={emptyDescription} />
+    );
+  }
+
   return (
     <div className={styles.wrap}>
-      <div className={styles.controls}>
-        <p className={styles.count} aria-live="polite">
-          {loading && !hasProducts ? (
-            "Loading published tools…"
-          ) : (
-            <>
-              <strong>{data.totalItems.toLocaleString("vi-VN")}</strong>{" "}
-              published {data.totalItems === 1 ? "tool" : "tools"}
-              {query ? <> matching “{query}”</> : null}
-            </>
-          )}
-        </p>
-        <span className={styles.orderNote}>Newest releases first</span>
+      <div className={styles.grid} aria-busy={loading || undefined}>
+        {data.items.map((product) => (
+          <ProductCard key={product.id} product={product} showPublisher={showPublisher} />
+        ))}
       </div>
-
-      {error ? (
-        <div className={styles.stateCard} role="alert">
-          <FiAlertTriangle aria-hidden="true" />
-          <h2>Marketplace unavailable</h2>
-          <p>{error.message}</p>
-          <button type="button" onClick={onRetry}>
-            <FiRefreshCw aria-hidden="true" /> Try again
-          </button>
-        </div>
-      ) : loading && !hasProducts ? (
-        <div className={styles.grid} aria-label="Loading products">
-          {Array.from({ length: 6 }, (_, index) => (
-            <ProductSkeleton key={index} />
-          ))}
-        </div>
-      ) : !hasProducts ? (
-        <div className={styles.stateCard}>
-          <FiPackage aria-hidden="true" />
-          <h2>{query ? "No matching tools" : "No published tools yet"}</h2>
-          <p>
-            {query
-              ? "Try a different product name or description."
-              : "Published products will appear here when they are ready."}
-          </p>
-        </div>
-      ) : (
-        <>
-          <div className={styles.grid} aria-busy={loading}>
-            {data.items.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
-          <MarketplacePagination
-            page={data.page}
-            totalPages={data.totalPages}
-            loading={loading}
-            onPageChange={onPageChange}
-          />
-        </>
+      {data.totalPages > 1 && (
+        <Pagination
+          page={data.page}
+          pageCount={data.totalPages}
+          onChange={(next) => !loading && onPageChange(next)}
+        />
       )}
     </div>
   );

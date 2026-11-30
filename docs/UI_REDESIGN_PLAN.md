@@ -124,7 +124,18 @@ One PR per phase into FE `main`. Each phase is checked before its PR:
 - Dev-only style guide at `/design-system` (not in production builds).
 - New shared components live in `src/common/components/ui/`; the old `common/Button` and `common/Input` stay until their pages are migrated.
 
-## 8. Risks and open questions
+## 8. Phase 2 notes (implemented)
+
+- Themed routes now: `/`, `/products/*`, `/publishers/*`, `/launcher`, `/studio`, `/terms`, `/privacy`, `/login`, `/register`, `/auth/*` (exact-path support added for `/`).
+- Home: hero with search, product video and the Studio → Marketplace → Launcher steps; 4-column catalog (12 per page). **No category/sort filters** — the catalog API only supports `q`, `page`, `limit`.
+- Product detail: sticky purchase panel with the plan picker inside it; tabs Overview / How to use / Requirements. Purchase confirmation and top-up dialogs moved to tokens and the new Button/FormField.
+- Publisher page: profile, bio, links. **No product list** — the public publisher API doesn't return products.
+- Launcher and Studio pages share `components/download/DownloadPage` + `useDesktopRelease` (version, release date, release notes from the API). Removed unverifiable copy: "450+ tools", "30-day offline mode", fake launcher mockup; fixed the Vietnamese "180 MB cho Launcher core".
+- Auth: one split layout, `TextField`/`PasswordInput` added to the UI kit, password-reset success message on sign-in, admin sign-in lands on `/admin/submissions`.
+- Shared long-text styles in `src/styles/prose.module.css`.
+- Found while testing (not caused by the redesign): the local backend returns 404 for `GET /entitlements/me` and `GET /orders/me`, so product pages show "Retry access check" when signed in.
+
+## 9. Risks and open questions
 
 - **Merge conflicts:** the redesign touches almost every page; other FE branches (`feat/admin`, `feat/publisher-hub`, …) should be merged first or frozen per phase.
 - **Docs impact:** SRS III.2 wireframes (43 screens) and Report 5 test cases describing screens will be outdated after each phase — schedule an update after Phase 5.

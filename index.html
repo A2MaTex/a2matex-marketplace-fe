@@ -7,11 +7,12 @@
     <title>A2MaTeX Marketplace</title>
     <script>
       // Apply the saved theme before first paint to avoid a flash.
-      // Keep this prefix list in sync with src/common/theme/themeReadiness.js.
+      // Keep these lists in sync with src/common/theme/themeReadiness.js.
       (function () {
-        var themed = ["/design-system"];
+        var exact = ["/"];
+        var themed = ["/design-system", "/products", "/publishers", "/launcher", "/studio", "/terms", "/privacy", "/login", "/register", "/auth"];
         var path = window.location.pathname;
-        var ready = themed.some(function (p) {
+        var ready = exact.indexOf(path) !== -1 || themed.some(function (p) {
           return path === p || path.indexOf(p + "/") === 0;
         });
         var pref = "light";

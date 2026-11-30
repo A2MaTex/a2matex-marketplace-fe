@@ -1,5 +1,5 @@
-import { cloneElement, forwardRef, isValidElement, useId } from "react";
-import { FiSearch } from "react-icons/fi";
+import { cloneElement, forwardRef, isValidElement, useId, useState } from "react";
+import { FiEye, FiEyeOff, FiSearch } from "react-icons/fi";
 import styles from "./Field.module.css";
 
 const cx = (...names) => names.filter(Boolean).join(" ");
@@ -10,6 +10,7 @@ const cx = (...names) => names.filter(Boolean).join(" ");
  */
 export function FormField({
   label,
+  labelAction,
   hint,
   error,
   required = false,
@@ -37,15 +38,20 @@ export function FormField({
 
   return (
     <div className={cx(styles.field, className)}>
-      {label && (
-        <label className={styles.label} htmlFor={controlId}>
-          {label}
-          {required && (
-            <span className={styles.required} aria-hidden="true">
-              *
-            </span>
+      {(label || labelAction) && (
+        <div className={styles.labelRow}>
+          {label && (
+            <label className={styles.label} htmlFor={controlId}>
+              {label}
+              {required && (
+                <span className={styles.required} aria-hidden="true">
+                  *
+                </span>
+              )}
+            </label>
           )}
-        </label>
+          {labelAction}
+        </div>
       )}
       {control}
       {hint && !error && (
@@ -63,20 +69,30 @@ export function FormField({
 }
 
 export const Input = forwardRef(function Input(
-  { invalid, className, leftIcon, ...rest },
+  { invalid, className, leftIcon, rightSlot, ...rest },
   ref,
 ) {
-  if (leftIcon) {
+  if (leftIcon || rightSlot) {
     return (
-      <span className={cx(styles.withIcon, className)}>
-        <span className={styles.leftIcon} aria-hidden="true">
-          {leftIcon}
-        </span>
+      <span
+        className={cx(
+          styles.withIcon,
+          leftIcon && styles.hasLeft,
+          rightSlot && styles.hasRight,
+          className,
+        )}
+      >
+        {leftIcon && (
+          <span className={styles.leftIcon} aria-hidden="true">
+            {leftIcon}
+          </span>
+        )}
         <input
           ref={ref}
           className={cx(styles.control, invalid && styles.invalid)}
           {...rest}
         />
+        {rightSlot && <span className={styles.rightSlot}>{rightSlot}</span>}
       </span>
     );
   }
@@ -86,6 +102,52 @@ export const Input = forwardRef(function Input(
       className={cx(styles.control, invalid && styles.invalid, className)}
       {...rest}
     />
+  );
+});
+
+/** Password input with a show/hide button. */
+export const PasswordInput = forwardRef(function PasswordInput(props, ref) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <Input
+      ref={ref}
+      {...props}
+      type={visible ? "text" : "password"}
+      rightSlot={
+        <button
+          type="button"
+          className={styles.reveal}
+          onClick={() => setVisible((value) => !value)}
+          aria-label={visible ? "Hide password" : "Show password"}
+          aria-pressed={visible}
+        >
+          {visible ? <FiEyeOff aria-hidden="true" /> : <FiEye aria-hidden="true" />}
+        </button>
+      }
+    />
+  );
+});
+
+/**
+ * Label + input + hint/error in one component (drop-in for the old common Input).
+ * type="password" adds a show/hide button. `labelAction` renders beside the label.
+ */
+export const TextField = forwardRef(function TextField(
+  { label, labelAction, hint, error, required, className, type = "text", ...inputProps },
+  ref,
+) {
+  const Control = type === "password" ? PasswordInput : Input;
+  return (
+    <FormField
+      label={label}
+      labelAction={labelAction}
+      hint={hint}
+      error={error}
+      required={required}
+      className={className}
+    >
+      <Control ref={ref} type={type === "password" ? undefined : type} {...inputProps} />
+    </FormField>
   );
 });
 

@@ -1,20 +1,23 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import {
-  FiAlertTriangle,
-  FiArrowLeft,
-  FiBox,
-  FiCalendar,
-  FiChevronRight,
-  FiCode,
-  FiRefreshCw,
-  FiUser,
-} from "react-icons/fi";
+import { FiArrowLeft, FiBox, FiCalendar, FiCpu, FiMonitor } from "react-icons/fi";
 import PurchaseConfirmationDialog from "@/features/commerce/components/PurchaseConfirmationDialog";
 import { useProductAccess } from "@/features/commerce/hooks/useProductAccess";
 import { usePurchase } from "@/features/commerce/hooks/usePurchase";
 import { useAuthStore } from "@/features/auth/store/authStore";
 import TopUpModal from "@/features/profile/components/top-up/TopUpModal";
+import {
+  Badge,
+  Breadcrumbs,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  Skeleton,
+  TabPanel,
+  Tabs,
+} from "@/common/components/ui";
+import prose from "@/styles/prose.module.css";
 import LicenseTier from "../../components/LicenseTier";
 import PricingPanel from "../../components/PricingPanel";
 import ProductMediaGallery from "../../components/ProductMediaGallery";
@@ -27,9 +30,11 @@ import {
 } from "../../utils/marketplaceMedia";
 import styles from "./ProductDetailPage.module.css";
 
+const TABS_ID = "product-tabs";
+
 const formatPublishedDate = (value) => {
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Publication date unavailable";
+  if (Number.isNaN(date.getTime())) return null;
   return new Intl.DateTimeFormat("en-GB", {
     day: "2-digit",
     month: "long",
@@ -43,7 +48,9 @@ const findDefaultOffer = (product) =>
       offer.type === "SUBSCRIPTION" &&
       offer.priceAmount === product.minimumSubscriptionOffer.priceAmount &&
       offer.durationDays === product.minimumSubscriptionOffer.durationDays,
-  ) ?? product.offers[0] ?? null;
+  ) ??
+  product.offers[0] ??
+  null;
 
 function ProductIcon({ product }) {
   const [failed, setFailed] = useState(false);
@@ -60,21 +67,33 @@ function ProductIcon({ product }) {
 
 function DetailState({ title, message, retryable, onRetry }) {
   return (
-    <main className={styles.statePage}>
-      <div className={styles.stateCard} role="alert">
-        <FiAlertTriangle aria-hidden="true" />
-        <h1>{title}</h1>
-        <p>{message}</p>
-        <div className={styles.stateActions}>
-          <Link to="/"><FiArrowLeft aria-hidden="true" /> Marketplace</Link>
-          {retryable ? (
-            <button type="button" onClick={onRetry}>
-              <FiRefreshCw aria-hidden="true" /> Try again
-            </button>
-          ) : null}
+    <div className={styles.statePage}>
+      <ErrorState title={title} message={message} onRetry={retryable ? onRetry : undefined} />
+      <Button to="/" variant="ghost" leftIcon={<FiArrowLeft />}>
+        Back to Marketplace
+      </Button>
+    </div>
+  );
+}
+
+function DetailSkeleton() {
+  return (
+    <div className={styles.page} aria-busy="true" aria-label="Loading product">
+      <div className={styles.container}>
+        <Skeleton width={220} height={14} />
+        <div className={styles.header}>
+          <Skeleton width={72} height={72} radius={16} />
+          <div className={styles.headerText}>
+            <Skeleton width="50%" height={30} />
+            <Skeleton width="70%" height={16} />
+          </div>
+        </div>
+        <div className={styles.layout}>
+          <Skeleton height={420} radius={16} />
+          <Skeleton height={360} radius={16} />
         </div>
       </div>
-    </main>
+    </div>
   );
 }
 
@@ -85,6 +104,7 @@ export default function ProductDetailPage() {
     validProductId ? productId : null,
   );
   const [selectedOfferId, setSelectedOfferId] = useState(null);
+  const [tab, setTab] = useState("overview");
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const user = useAuthStore((state) => state.user);
   const {
@@ -116,32 +136,20 @@ export default function ProductDetailPage() {
     return (
       <DetailState
         title="Invalid product link"
-        message="This marketplace link does not contain a valid product identifier."
+        message="This link does not point to a valid product."
         retryable={false}
       />
     );
   }
 
-  if (loading && !product) {
-    return (
-      <main className={styles.page} aria-busy="true" aria-label="Loading product">
-        <div className={styles.container}>
-          <div className={styles.loadingLine} />
-          <div className={styles.loadingLayout}>
-            <div className={styles.loadingMain} />
-            <div className={styles.loadingSide} />
-          </div>
-        </div>
-      </main>
-    );
-  }
+  if (loading && !product) return <DetailSkeleton />;
 
   if (error || !product) {
     const notFound = error?.status === 404 || error?.code === "Error.ProductNotFound";
     return (
       <DetailState
-        title={notFound ? "Product unavailable" : "Unable to load product"}
-        message={error?.message ?? "This product is not available in the marketplace."}
+        title={notFound ? "Product unavailable" : "Product couldn't be loaded"}
+        message={error?.message ?? "This product is not available on the marketplace."}
         retryable={Boolean(error?.retryable)}
         onRetry={refetch}
       />
@@ -155,91 +163,96 @@ export default function ProductDetailPage() {
     product.offers.find((offer) => offer.id === currentOfferId) ??
     defaultOffer;
   const publishedAt = formatPublishedDate(product.currentRelease.publishedAt);
+  const hasUsage = Boolean(product.usageInstructions?.trim());
+  const publisherUrl = `/publishers/${encodeURIComponent(product.publisher.username)}`;
+
+  const tabs = [
+    { id: "overview", label: "Overview" },
+    ...(hasUsage ? [{ id: "usage", label: "How to use" }] : []),
+    { id: "requirements", label: "Requirements" },
+  ];
+  const activeTab = tabs.some((item) => item.id === tab) ? tab : "overview";
 
   return (
-    <main className={styles.page}>
-      <div className={styles.ambient} aria-hidden="true" />
+    <div className={styles.page}>
       <div className={styles.container}>
-        <nav className={styles.breadcrumb} aria-label="Breadcrumb">
-          <Link to="/">Marketplace</Link>
-          <FiChevronRight aria-hidden="true" />
-          <span aria-current="page">{product.name}</span>
-        </nav>
+        <Breadcrumbs items={[{ label: "Marketplace", to: "/" }, { label: product.name }]} />
 
-        <header className={styles.heroCard}>
-          <div className={styles.productIcon}><ProductIcon product={product} /></div>
-          <div className={styles.heroCopy}>
-            <div className={styles.badges}>
-              <span>v{product.currentRelease.version}</span>
-              <span className={styles.publicBadge}>Published</span>
-            </div>
-            <h1>{product.name}</h1>
-            <p>{product.shortDescription}</p>
-            <div className={styles.metaRow}>
-              <Link
-                className={styles.publisherLink}
-                to={`/publishers/${encodeURIComponent(product.publisher.username)}`}
-              >
-                <FiUser aria-hidden="true" /> {product.publisher.displayName}{" "}
-                <small>@{product.publisher.username}</small>
+        <header className={styles.header}>
+          <span className={styles.icon}>
+            <ProductIcon product={product} />
+          </span>
+          <div className={styles.headerText}>
+            <h1 className={styles.title}>{product.name}</h1>
+            <p className={styles.summary}>{product.shortDescription}</p>
+            <div className={styles.meta}>
+              <Link className={styles.publisher} to={publisherUrl}>
+                {product.publisher.displayName}
+                <span className={styles.username}>@{product.publisher.username}</span>
               </Link>
-              <span><FiCalendar aria-hidden="true" /> {publishedAt}</span>
+              <Badge tone="primary">v{product.currentRelease.version}</Badge>
+              {publishedAt && (
+                <span className={styles.metaItem}>
+                  <FiCalendar aria-hidden="true" /> Released {publishedAt}
+                </span>
+              )}
             </div>
           </div>
         </header>
 
-        <div className={selectedOffer ? styles.layout : styles.singleLayout}>
-          <div className={styles.mainColumn}>
+        <div className={styles.layout}>
+          <div className={styles.main}>
             <ProductMediaGallery media={product.media} productName={product.name} />
 
-            <section className={styles.requirements} aria-labelledby="requirements-heading">
-              <div className={styles.sectionHeading}>
-                <span>Compatibility</span>
-                <h2 id="requirements-heading">Release requirements</h2>
-              </div>
-              <div className={styles.requirementGrid}>
-                <div><FiCode aria-hidden="true" /><span>Launcher</span><strong>{product.currentRelease.minimumLauncherVersion}+</strong></div>
-                <div><FiCode aria-hidden="true" /><span>Runtime</span><strong>{product.currentRelease.minimumRuntimeVersion}+</strong></div>
-              </div>
-            </section>
-
-            <section className={styles.contentCard} aria-labelledby="description-heading">
-              <div className={styles.sectionHeading}>
-                <span>About this product</span>
-                <h2 id="description-heading">Description</h2>
-              </div>
-              <SafeProductContent value={product.description} className={styles.richContent} />
-            </section>
-
-            {product.usageInstructions?.trim() ? (
-              <section className={styles.contentCard} aria-labelledby="usage-heading">
-                <div className={styles.sectionHeading}>
-                  <span>Getting started</span>
-                  <h2 id="usage-heading">Usage instructions</h2>
-                </div>
-                <SafeProductContent value={product.usageInstructions} className={styles.richContent} />
-              </section>
-            ) : null}
-
-            {product.offers.length > 0 ? (
-              <section className={styles.offerCard} aria-label="Product offers">
-                <LicenseTier
-                  offers={product.offers}
-                  selectedOfferId={selectedOffer.id}
-                  onSelect={setSelectedOfferId}
-                  currentOfferId={currentOfferId}
-                />
-              </section>
-            ) : (
-              <section className={styles.contentCard}>
-                <h2>No public offers</h2>
-                <p className={styles.muted}>The publisher has not made an access offer available.</p>
-              </section>
-            )}
+            <div>
+              <Tabs
+                id={TABS_ID}
+                label="Product information"
+                items={tabs}
+                value={activeTab}
+                onChange={setTab}
+              />
+              <TabPanel tabsId={TABS_ID} id={activeTab}>
+                {activeTab === "overview" && (
+                  <SafeProductContent
+                    value={product.description}
+                    className={`${prose.prose} ${prose.preWrap}`}
+                  />
+                )}
+                {activeTab === "usage" && (
+                  <SafeProductContent
+                    value={product.usageInstructions}
+                    className={`${prose.prose} ${prose.preWrap}`}
+                  />
+                )}
+                {activeTab === "requirements" && (
+                  <div className={styles.requirements}>
+                    <Card padding="md">
+                      <FiMonitor className={styles.reqIcon} aria-hidden="true" />
+                      <p className={styles.reqLabel}>A2MaTeX Launcher</p>
+                      <p className={styles.reqValue}>
+                        {product.currentRelease.minimumLauncherVersion} or later
+                      </p>
+                    </Card>
+                    <Card padding="md">
+                      <FiCpu className={styles.reqIcon} aria-hidden="true" />
+                      <p className={styles.reqLabel}>Runtime Agent</p>
+                      <p className={styles.reqValue}>
+                        {product.currentRelease.minimumRuntimeVersion} or later
+                      </p>
+                    </Card>
+                    <p className={styles.reqNote}>
+                      Runs on Windows with LDPlayer emulators.{" "}
+                      <Link to="/launcher">Download the Launcher</Link>.
+                    </p>
+                  </div>
+                )}
+              </TabPanel>
+            </div>
           </div>
 
-          {selectedOffer ? (
-            <div className={styles.sidebar}>
+          <div className={styles.sidebar}>
+            {selectedOffer ? (
               <PricingPanel
                 offer={selectedOffer}
                 productId={product.id}
@@ -251,9 +264,24 @@ export default function ProductDetailPage() {
                 accessLoading={accessLoading}
                 accessError={accessError}
                 onRetryAccess={refetchProductAccess}
-              />
-            </div>
-          ) : null}
+              >
+                <LicenseTier
+                  offers={product.offers}
+                  selectedOfferId={selectedOffer.id}
+                  onSelect={setSelectedOfferId}
+                  currentOfferId={currentOfferId}
+                />
+              </PricingPanel>
+            ) : (
+              <Card>
+                <EmptyState
+                  compact
+                  title="Not for sale yet"
+                  description="The publisher hasn't published a plan for this product."
+                />
+              </Card>
+            )}
+          </div>
         </div>
       </div>
 
@@ -271,6 +299,6 @@ export default function ProductDetailPage() {
           onBalanceChanged={purchase.markTopUpCompleted}
         />
       ) : null}
-    </main>
+    </div>
   );
 }

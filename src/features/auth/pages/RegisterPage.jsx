@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import Button from "@components/common/Button";
-import Input from "@components/common/Input";
+import { Button, TextField } from "@/common/components/ui";
 import styles from "../styles/AuthPage.module.css";
 import AuthPageLayout from "../components/AuthPageLayout";
 
@@ -193,20 +192,16 @@ const RegisterPage = () => {
 
   return (
     <AuthPageLayout
-      eyebrow="A2MATEX · ANDROID AUTOMATION PLATFORM"
-      headline="Build the next"
-      highlight="great workflow."
-      description="Create one account to explore published workflows, design automations in Studio, and run them with Launcher."
+      headline="One account for the whole platform"
+      description="Buy and run automation tools, or build and publish your own with Studio."
     >
       <section className={styles.card} aria-labelledby="register-title">
-        <div className={styles.cardEyebrow}>
-          <span className={styles.cardEyebrowDot} />
-          CREATE YOUR ACCOUNT
+        <div className={styles.header}>
+          <h2 className={styles.title} id="register-title">Create your account</h2>
+          <p className={styles.subtitle}>
+            We'll email you a verification code to confirm your address.
+          </p>
         </div>
-        <h2 className={styles.title} id="register-title">Get started</h2>
-        <p className={styles.subtitle}>
-          Set up your A2MaTeX account in a few steps.
-        </p>
 
         {/* Server error */}
         {serverError && (
@@ -216,8 +211,8 @@ const RegisterPage = () => {
         )}
 
         <form onSubmit={handleSubmit} noValidate className={styles.form}>
-          <Input
-            label="Full Name"
+          <TextField
+            label="Full name"
             name="fullName"
             autoComplete="name"
             leftIcon={<UserIcon />}
@@ -226,7 +221,7 @@ const RegisterPage = () => {
             error={errors.fullName}
           />
 
-          <Input
+          <TextField
             label="Username"
             name="username"
             autoComplete="username"
@@ -236,7 +231,7 @@ const RegisterPage = () => {
             error={errors.username}
           />
 
-          <Input
+          <TextField
             label="Email address"
             name="email"
             type="email"
@@ -247,7 +242,7 @@ const RegisterPage = () => {
             error={errors.email}
           />
 
-          <Input
+          <TextField
             label="Password"
             name="password"
             type="password"
@@ -258,7 +253,7 @@ const RegisterPage = () => {
             error={errors.password}
           />
 
-          <Input
+          <TextField
             label="Confirm password"
             name="confirmPassword"
             type="password"
@@ -272,8 +267,8 @@ const RegisterPage = () => {
           {/* OTP row */}
           <div className={styles.otpRow}>
             <div className={styles.otpInputWrap}>
-              <Input
-                label="OTP"
+              <TextField
+                label="Verification code"
                 name="code"
                 type="text"
                 inputMode="numeric"
@@ -288,13 +283,13 @@ const RegisterPage = () => {
             <div className={styles.otpBtnWrap}>
               <Button
                 type="button"
-                variant="ghost"
+                variant="secondary"
                 size="md"
                 loading={otpSending}
                 disabled={otpCooldown > 0 || otpSending}
                 onClick={handleSendOtp}
               >
-                {otpCooldown > 0 ? `${otpCooldown}s` : "Send OTP"}
+                {otpCooldown > 0 ? `Resend in ${otpCooldown}s` : "Send code"}
               </Button>
             </div>
           </div>
@@ -333,35 +328,21 @@ const RegisterPage = () => {
             variant="primary"
             size="lg"
             fullWidth
-            className={styles.authSubmitButton}
             loading={loading}
           >
-            Create Account
+            Create account
           </Button>
         </form>
 
         {/* Divider */}
         <div className={styles.divider}>
-          <span>Or continue with</span>
+          <span>or continue with</span>
         </div>
 
         {/* Social buttons */}
         <div className={styles.socialRow}>
           <Button
             variant="secondary"
-            className={styles.socialButton}
-            size="md"
-            fullWidth
-            leftIcon={<GitHubIcon />}
-            loading={socialLogin.pendingProvider === "github"}
-            disabled={Boolean(socialLogin.pendingProvider)}
-            onClick={() => socialLogin.startLogin("github")}
-          >
-            GitHub
-          </Button>
-          <Button
-            variant="secondary"
-            className={styles.socialButton}
             size="md"
             fullWidth
             leftIcon={<GoogleIcon />}
@@ -370,6 +351,17 @@ const RegisterPage = () => {
             onClick={() => socialLogin.startLogin("google")}
           >
             Google
+          </Button>
+          <Button
+            variant="secondary"
+            size="md"
+            fullWidth
+            leftIcon={<GitHubIcon />}
+            loading={socialLogin.pendingProvider === "github"}
+            disabled={Boolean(socialLogin.pendingProvider)}
+            onClick={() => socialLogin.startLogin("github")}
+          >
+            GitHub
           </Button>
         </div>
         {socialLogin.error && (
@@ -382,7 +374,7 @@ const RegisterPage = () => {
         <p className={styles.switchText}>
           Already have an account?{" "}
           <Link to="/login" className={styles.switchLink}>
-            Login →
+            Sign in
           </Link>
         </p>
       </section>
