@@ -2,8 +2,8 @@
   min-height: 100svh;
   display: flex;
   flex-direction: column;
-  background: #060810;
-  color: #e2e8f0;
+  background: var(--color-bg);
+  color: var(--color-text);
 }
 
 .main {

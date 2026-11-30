@@ -1,4 +1,6 @@
+import { Suspense, lazy } from "react";
 import { createBrowserRouter } from "react-router-dom";
+import ThemeRoot from "@/common/theme/ThemeRoot";
 import LoginPage from "@features/auth/pages/LoginPage";
 import RegisterPage from "@features/auth/pages/RegisterPage";
 import LauncherPage from "@/features/marketplace/pages/launcher/LauncherPage";
@@ -22,7 +24,7 @@ import OrderDetailPage from "@/features/commerce/pages/OrderDetailPage";
 import RequireRole from "@/features/auth/components/RequireRole";
 import ROLE from "@/constants/roles";
 
-export const router = createBrowserRouter([
+const routes = [
   {
     path: "/login",
     element: <LoginPage />,
@@ -130,7 +132,35 @@ export const router = createBrowserRouter([
   },
   // Publisher routes
   {
-    element: <AppLayout />,
+    element: <AppLayout showFooter={false} />,
     children: publisherRoutes(),
+  },
+];
+
+// Living style guide for the redesign; only available in development builds.
+if (import.meta.env.DEV) {
+  const DesignSystemPage = lazy(
+    () => import("@/features/design-system/DesignSystemPage"),
+  );
+  routes.push({
+    element: <AppLayout />,
+    children: [
+      {
+        path: "/design-system",
+        element: (
+          <Suspense fallback={null}>
+            <DesignSystemPage />
+          </Suspense>
+        ),
+      },
+    ],
+  });
+}
+
+export const router = createBrowserRouter([
+  {
+    // Applies the light/dark theme and hosts app-wide UI such as toasts.
+    element: <ThemeRoot />,
+    children: routes,
   },
 ]);

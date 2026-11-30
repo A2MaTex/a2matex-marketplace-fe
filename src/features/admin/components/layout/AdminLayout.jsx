@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { Outlet, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { userApi } from "@api/user/userApi";
 import { useAuthStore } from "@features/auth/store/authStore";
 import Header from "@/common/components/layout/Header";
-import AdminSidebar from "./AdminSidebar";
-import styles from "./AdminLayout.module.css";
+import HubLayout from "@/common/components/layout/HubLayout";
+import { ADMIN_NAV_SECTIONS } from "./adminNavigation";
 
 export default function AdminLayout() {
   const user = useAuthStore((s) => s.user);
@@ -22,14 +22,9 @@ export default function AdminLayout() {
   }, [loaded, navigate]);
 
   return (
-    <div className={styles.shell}>
+    <>
       <Header user={user} avatar={avatarBlob} />
-      <div className={styles.body}>
-        <AdminSidebar />
-        <main className={styles.main}>
-          <Outlet />
-        </main>
-      </div>
-    </div>
+      <HubLayout title="Admin Hub" sections={ADMIN_NAV_SECTIONS} contentMode="scroll" />
+    </>
   );
 }

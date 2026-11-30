@@ -1,0 +1,131 @@
+# A2MaTeX Marketplace Web — UI/UX Redesign Plan
+
+Status: **Draft for approval (all questions answered)** · 30/11/2026 · Scope: `code/a2matex-marketplace-fe`
+
+## 1. Decisions (agreed with the user)
+
+| Topic | Decision |
+|---|---|
+| Goal | Full UX overhaul: navigation, page layouts, flows and visual style |
+| Areas | Public marketplace, Customer profile/wallet, Publisher Hub, Admin Hub |
+| Timing | Review 1.1 is done; start now |
+| Visual direction | Light **and** dark themes, user toggle; **light is the default** for first-time visitors |
+| Brand | Keep the logo; refine the cyan/teal into a calmer palette that works in both themes |
+| Components | Keep **CSS modules**; build our own design tokens and shared components (no UI library, Tailwind stays unused) |
+| Fonts | **IBM Plex Sans** (UI) + **JetBrains Mono** (versions, hashes, IDs, prices), self-hosted |
+| Icons | Keep the current mixed react-icons sets (no standardization in this redesign) |
+| Prices | Keep VND as the API returns it ("31.000 ₫"); Coin shown only in wallet/top-up |
+| Design guidance | Use the `ui-ux-pro-max` skill (installed in `.claude/skills/`) for UX rules and the pre-delivery checklist |
+| Limits | **Frontend only.** Existing backend APIs only; pages, navigation and routes may change |
+| Responsive | Desktop + tablet designed; public pages and profile fully responsive; hubs usable on phone (no broken layout) |
+| Stub pages | Build placeholder pages **where an API already exists**; others get a clean "not available yet" state |
+| Deliverable now | This written plan (no mockups) |
+| Implementation | Claude implements on a new branch, one PR per phase; commit/push only when asked |
+
+## 2. Current state (findings)
+
+- Dark-only "neon tech" look; `src/index.css` still holds Vite template variables (`--accent: #aa3bff`, purple) next to page styles; `prefers-color-scheme` used in one place only.
+- ~73 CSS module files with locally repeated colors, radii and spacing; only 5 shared components (`Avatar`, `Button`, `Input`, `Loading`, `Modal`).
+- Three separate status badges (`StatusBadge`, `ReleaseStatusBadge`, `SubmissionStatusBadge`) with different styles.
+- Home page shows very large product cards (2 per row), no filters/sort beside search.
+- `ProfilePage.jsx` is one 673-line page holding account, products, wallet and top-up.
+- Admin Hub: Review Queue, Users, Revenue/Payout, Violations, Audit are 3–5 line placeholders; header "Admin Hub" link goes to Permission & Role.
+- Publisher Hub: Payment and Statistics are placeholders.
+- Admin and Publisher use different layouts (`AdminLayout` vs `PublisherHubLayout`).
+- Prices are shown in VND (`formatVnd`, "31.000 ₫"); decided to keep this.
+
+## 3. Design system (Phase 1)
+
+### 3.1 Tokens — `src/styles/tokens.css`
+- Theme set by `data-theme="light|dark"` on `<html>`; default = **light** (system preference is not used); choice saved in `localStorage` (small zustand store `useThemeStore`), applied before first paint (inline script in `index.html`) to avoid a flash.
+- **Color** (semantic names only, never raw hex in modules):
+  - `--color-bg`, `--color-surface`, `--color-surface-raised`, `--color-border`, `--color-text`, `--color-text-muted`, `--color-text-inverse`
+  - Brand teal scale `--brand-50 … --brand-900`, mapped to `--color-primary`, `--color-primary-hover`, `--color-primary-soft`
+  - Status: `--color-success`, `--color-warning`, `--color-danger`, `--color-info` (+ `-soft` backgrounds)
+  - All text/background pairs meet WCAG AA (4.5:1) in both themes.
+- **Type:** IBM Plex Sans 400/500/600/700 for UI, JetBrains Mono 400/500 for technical values; `.woff2` files self-hosted in `src/assets/fonts` with `font-display: swap` (no Google Fonts request); fallback `system-ui, 'Segoe UI', sans-serif`; scale 12/14/16/18/20/24/30/36; body 15–16 px (current 18 px is too large for dense hubs).
+- **Spacing** 4 px scale (`--space-1` … `--space-12`); **radius** 6/10/16/full; **shadow** sm/md/lg (softer in dark); **focus ring** `--focus-ring` used by every interactive element.
+- **Layout:** content max-width 1280 px; breakpoints 640 / 768 / 1024 / 1280.
+
+### 3.2 Shared components — `src/common/components/ui/`
+Button (primary/secondary/ghost/danger, sizes, loading), IconButton, Input, Textarea, Select, Checkbox, Radio, Switch, FormField (label + help + error), SearchInput, Badge + **one StatusBadge** with a status→tone map (replaces the three badges), Card, Tabs, Table (sticky header, sort, row actions, loading/empty/error rows), Pagination, Dialog (replaces `Modal`), ConfirmDialog, Drawer, Toast, Tooltip, DropdownMenu, Avatar, Skeleton, EmptyState, ErrorState, PageHeader (title, description, actions, breadcrumbs), StatCard, Stepper, ThemeToggle.
+
+Each component: keyboard accessible, visible focus, works in both themes, English-only text.
+
+### 3.3 Cleanup
+Replace leftover Vite template CSS in `index.css`/`App.css` with a small `reset.css` + `tokens.css` + `globals.css`.
+
+## 4. App shell and navigation (Phase 1)
+
+- **Public header:** logo · Marketplace · Desktop Launcher · Studio · global search · Coin balance chip (opens Wallet) · theme toggle · account menu (Profile, My products, Orders, Wallet, Publisher Hub*, Admin Hub*, Sign out). *Shown by role/permission as today.
+- **Mobile header:** hamburger drawer with the same items.
+- **Footer:** Terms, Privacy, Launcher/Studio downloads, copyright.
+- **One `HubLayout`** shared by Publisher Hub and Admin Hub: collapsible left sidebar with grouped items, top bar (hub name, theme toggle, account menu, "Back to Marketplace"), `PageHeader` with breadcrumbs. On tablet the sidebar collapses to icons; on phone it becomes a drawer.
+- "Admin Hub" entry goes to an Admin overview (Review Queue first) instead of Permission & Role.
+- Route paths stay as they are; new pages are added as sub-routes only where needed (e.g. `/profile?tab=wallet`, `/admin/users/:userId`).
+
+## 5. Per-area UX changes
+
+### 5.1 Public marketplace (Phase 2)
+- **Home:** compact hero (one line + search), then catalog: filter bar (category/tag, price type, sort: newest / popular / price), product grid 4 → 3 → 2 → 1 columns, smaller cards (icon/cover, name, publisher, short description, price, latest version, compatibility badge), skeleton loading, empty state for "no results", pagination kept.
+- **Product detail:** two columns — left: media gallery, tabs *Overview / Versions & release notes / Requirements* (runtime compatibility, capabilities, supported devices); right: **sticky purchase panel** (license tiers, price, buy/get button, entitlement limits: Windows machines, concurrent emulators, duration). Owned state shows "Owned · Open in Launcher" and entitlement expiry instead of buy. Publisher card links to publisher page.
+- **Public publisher page:** header (avatar, name, joined date, product count), product grid with the same card.
+- **Launcher / Studio pages:** one shared download layout: what it does, download button with version + size + SHA-256, system requirements, short "how it fits" (Studio → Marketplace → Launcher) diagram, changelog of releases from the existing launcher/studio release APIs.
+- **Auth (login, register, forgot password):** one split layout (brand panel + form), inline validation, password visibility toggle, consistent error banners.
+- **Legal pages:** readable document width, sticky table of contents, version/effective date.
+
+### 5.2 Customer profile & wallet (Phase 3)
+Split `ProfilePage` into tabs (URL `?tab=` so links work):
+1. **Account** — avatar, display name, email, change password, become publisher (existing `ActivatePublisherModal` flow, restyled as a card with terms).
+2. **My products** — entitlements list: product, tier, expiry, machine/emulator limits, status, "Open in Launcher" / "View product".
+3. **Orders** — table with status and order detail drawer.
+4. **Wallet** — Coin balance, Top up (existing VietQR/SePay `TopUpModal`, redesigned as a step flow: amount → QR → waiting → done), transaction history with filters.
+
+### 5.3 Publisher Hub (Phase 4)
+- **Overview (Statistics)** — new, from `publisher-earnings/summary`: earnings, products, pending submissions, latest releases, quick actions.
+- **Lifecycle stepper** visible on a product: Project → Product listing → Submission → Release, with current state and next action — makes the Studio → Web → Admin → `.a2m` flow obvious.
+- **Projects / Products / Submissions / Releases:** same master–detail pattern for all four (searchable list on the left or table, detail on the right), unified StatusBadge, consistent empty states with the next action ("Create your first product").
+- **Product editor:** sectioned form (Listing info, Media, Pricing & license tiers, Visibility) with sticky save bar and unsaved-changes guard.
+- **Workflow preview:** React Flow canvas themed for light/dark (`colorMode`), node drawer restyled.
+- **Payment** — new, from `publisher-earnings` + `withdrawals`: Coin balance, earnings history, request withdrawal, withdrawal status list.
+
+### 5.4 Admin Hub (Phase 5)
+Sidebar groups: *Moderation* (Review Queue, Violations), *Users & Access* (Users, Permissions & Roles), *Finance* (Revenue & Payouts), *Platform* (Terms, Launcher Releases, Audit Log).
+- **Review Queue** — new: pending submissions table → detail with listing snapshot, scan results, workflow preview, approve/reject with reason (`PUT submissions/:id/review`).
+- **Users** — new: table with search/filter by role/status, user detail with wallet (`admin/users/:id/wallet`) and lock/unlock (`PUT admin/users/:id/status`).
+- **Revenue & Payouts** — new: withdrawal requests (approve / reject / mark paid), wallet transactions, reconciliation view, manual Coin grant.
+- **Permissions & Roles, Terms, Launcher Releases** — restyled with shared Table/Dialog/Form components (no behavior change).
+- **Violations, Audit Log** — no API yet → EmptyState "Not available yet".
+
+## 6. Phases and done criteria
+
+| Phase | Content | Done when |
+|---|---|---|
+| 0 | Create branch `feat/khuyentv-ui-redesign` from FE `main` (after checking that `fix/khuyentv-profile-publisher` is merged or deciding to base on it) | Branch exists, app runs |
+| 1 | Tokens, theme toggle, shared components, header/footer, HubLayout | Every existing page renders with new shell in both themes, no visual regressions that block use |
+| 2 | Public marketplace + auth + legal | Pages in §5.1 done |
+| 3 | Profile & wallet | Tabs in §5.2 done |
+| 4 | Publisher Hub | §5.3 done incl. Overview and Payment |
+| 5 | Admin Hub | §5.4 done incl. Review Queue, Users, Revenue & Payouts |
+
+One PR per phase into FE `main`. Each phase is checked before its PR:
+- Run against the **local** backend (`localhost:9999`) only — never production (`a2matex-prod`).
+- Screenshot check of every touched page in light + dark at 1440, 768 and 375 px.
+- Loading, empty and error states shown for each data view.
+- No Vietnamese text on screen (code comments excepted); `npm run lint` and `npm run build` pass.
+- `ui-ux-pro-max` pre-delivery checklist: contrast 4.5:1 in both themes, visible focus, `prefers-reduced-motion`, hover transitions 150–300 ms, no horizontal scroll at 375 px.
+
+## 7. Phase 1 notes (implemented)
+
+- Branch `feat/khuyentv-ui-redesign` is a separate git worktree at `code/a2matex-marketplace-fe-redesign`, based on `origin/main` (5f06b28). `origin/main` already has real Admin pages for Users, Publishers, Products, Entitlements, Wallet Transactions, Submissions, Studio Releases and System Settings, so Phase 5 is smaller than §5.4 assumed: Review Queue, Revenue/Payout, Violations and Audit are still placeholders.
+- **Theme rollout:** 76 legacy CSS modules hard-code ~4,260 dark colors. To avoid half-light pages, a page only follows the user's theme once its route is listed in `src/common/theme/themeReadiness.js` (and the inline script in `index.html`); every other page is forced dark and the theme toggle is hidden there. Each phase adds its routes.
+- The root font size stays 18px/16px until all pages are migrated (legacy modules use `rem`); tokens use `px`.
+- Light-theme logo variant: `src/assets/text-logo-light.svg` (white "MaTe" letters recolored to navy).
+- Dev-only style guide at `/design-system` (not in production builds).
+- New shared components live in `src/common/components/ui/`; the old `common/Button` and `common/Input` stay until their pages are migrated.
+
+## 8. Risks and open questions
+
+- **Merge conflicts:** the redesign touches almost every page; other FE branches (`feat/admin`, `feat/publisher-hub`, …) should be merged first or frozen per phase.
+- **Docs impact:** SRS III.2 wireframes (43 screens) and Report 5 test cases describing screens will be outdated after each phase — schedule an update after Phase 5.
+- **New pages depend on API shapes** not yet used by the FE (earnings, withdrawals, admin users); any missing field is logged as a BE defect, not patched in FE.

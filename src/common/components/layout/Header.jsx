@@ -1,79 +1,126 @@
 import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
-  IoCubeOutline,
-  IoCashOutline,
-  IoPersonCircleOutline,
-  IoReceiptOutline,
-  IoSearchOutline,
-} from "react-icons/io5";
-import styles from "./Header.module.css";
-import Button from "../common/Button";
-import logo from "@/assets/text-logo.svg";
+  FiBox,
+  FiLogOut,
+  FiMenu,
+  FiPackage,
+  FiShield,
+  FiShoppingBag,
+  FiUser,
+} from "react-icons/fi";
+import { IoPersonCircleOutline } from "react-icons/io5";
 import { Avatar } from "../common/Avatar";
-import ROLE from "@/constants/roles";
+import BrandLogo from "./BrandLogo";
+import { HUB_LINKS, MAIN_NAV, isAdmin, isPublisher } from "./navigation";
+import {
+  Button,
+  DropdownMenu,
+  Drawer,
+  IconButton,
+  SearchInput,
+  ThemeToggle,
+} from "@/common/components/ui";
+import { authApi } from "@/features/auth/api/authApi";
+import { useAuthStore } from "@/features/auth/store/authStore";
 import { formatBalance } from "@/features/commerce/model/money";
+import styles from "./Header.module.css";
 
-const NAV_ITEMS = [
-  { label: "Marketplace", to: "/" },
-  { label: "Desktop Launcher", to: "/launcher" },
-  { label: "A2MaTeX Studio", to: "/studio" },
-];
+const cx = (...names) => names.filter(Boolean).join(" ");
 
-const ADMIN_ITEMS = [{ label: "Admin Hub", to: "/admin/permission-role" }];
-const PUBLISHER_ITEMS = [
-  {
-    label: "Publisher Hub",
-    to: "/publisher/projects",
-  },
-];
+function useSignOut() {
+  const navigate = useNavigate();
+  return async () => {
+    try {
+      await authApi.logout();
+    } catch (error) {
+      console.error(error);
+      // Sign out locally even if the server call failed.
+      useAuthStore.getState().logout();
+    } finally {
+      navigate("/");
+    }
+  };
+}
 
-const Header = ({ user, avatar }) => {
+function accountMenuItems(user, signOut) {
+  const items = [
+    { heading: user.fullName || user.email || "Your account" },
+    { label: "Profile", to: "/profile", icon: <FiUser /> },
+    { label: "My products", to: "/my-products", icon: <FiPackage /> },
+    { label: "Orders", to: "/orders", icon: <FiShoppingBag /> },
+  ];
+  const hubs = [];
+  if (isPublisher(user)) {
+    hubs.push({ label: "Publisher Hub", to: HUB_LINKS.publisher, icon: <FiBox /> });
+  }
+  if (isAdmin(user)) {
+    hubs.push({ label: "Admin Hub", to: HUB_LINKS.admin, icon: <FiShield /> });
+  }
+  if (hubs.length) items.push({ divider: true }, ...hubs);
+  items.push(
+    { divider: true },
+    { label: "Sign out", icon: <FiLogOut />, onSelect: signOut, danger: true },
+  );
+  return items;
+}
+
+function HeaderSearch({ onSubmitted, className }) {
   const [search, setSearch] = useState("");
   const navigate = useNavigate();
 
-  const submitSearch = (event) => {
+  const submit = (event) => {
     event.preventDefault();
     const query = search.trim().slice(0, 100);
     navigate(query ? `/?q=${encodeURIComponent(query)}` : "/");
+    onSubmitted?.();
   };
 
-  const getDisplayNavItems = () => {
-    let displayNavItems = NAV_ITEMS;
+  return (
+    <form role="search" onSubmit={submit} className={className}>
+      <SearchInput
+        label="Search marketplace products"
+        placeholder="Search products…"
+        value={search}
+        onChange={(event) => setSearch(event.target.value)}
+        maxLength={100}
+      />
+    </form>
+  );
+}
 
-    if (!user) return displayNavItems;
+function BalanceChip({ user }) {
+  return (
+    <Link to="/profile" className={styles.balance} title="Coin balance">
+      <span className={styles.balanceValue}>{formatBalance(user?.balance ?? 0)}</span>
+      <span className={styles.balanceUnit}>Coin</span>
+    </Link>
+  );
+}
 
-    const checkIsAdmin = user?.roles?.some((role) => role.name === ROLE.ADMIN);
-
-    const checkIsPublisher = user?.roles?.some(
-      (role) => role.name === ROLE.PUBLISHER,
-    );
-
-    if (checkIsAdmin) displayNavItems = [...displayNavItems, ...ADMIN_ITEMS];
-    if (checkIsPublisher)
-      displayNavItems = [...displayNavItems, ...PUBLISHER_ITEMS];
-    return displayNavItems;
-  };
+const Header = ({ user, avatar }) => {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const signOut = useSignOut();
+  const closeMenu = () => setMenuOpen(false);
 
   return (
     <header className={styles.header}>
       <div className={styles.inner}>
         <div className={styles.left}>
-          <Link to="/" className={styles.logo} aria-label="A2MaTeX home">
-            <img src={logo} alt="A2MaTeX" />
-          </Link>
-
+          <IconButton
+            className={styles.menuButton}
+            icon={<FiMenu />}
+            label="Open menu"
+            onClick={() => setMenuOpen(true)}
+          />
+          <BrandLogo />
           <nav className={styles.nav} aria-label="Main navigation">
-            {getDisplayNavItems().map(({ to, label }) => (
+            {MAIN_NAV.map(({ to, label, end }) => (
               <NavLink
                 key={to}
                 to={to}
-                end={to === "/"}
-                className={({ isActive }) =>
-                  [styles.navLink, isActive ? styles.navActive : ""]
-                    .filter(Boolean)
-                    .join(" ")
-                }
+                end={end}
+                className={({ isActive }) => cx(styles.navLink, isActive && styles.navActive)}
               >
                 {label}
               </NavLink>
@@ -82,88 +129,109 @@ const Header = ({ user, avatar }) => {
         </div>
 
         <div className={styles.right}>
-          <form
-            className={styles.searchWrap}
-            role="search"
-            onSubmit={submitSearch}
-          >
-            <span className={styles.searchIcon} aria-hidden="true">
-              <IoSearchOutline />
-            </span>
-            <input
-              type="search"
-              className={styles.searchInput}
-              placeholder="Search products..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              maxLength={100}
-              aria-label="Search marketplace products"
-            />
-            <kbd className={styles.kbd} aria-label="Press Enter to search">
-              ↵
-            </kbd>
-          </form>
-
+          <HeaderSearch className={styles.search} />
+          {user && <BalanceChip user={user} />}
+          <ThemeToggle />
           {user ? (
-            <nav className={styles.commerceNav} aria-label="Account commerce">
-              <NavLink
-                to="/my-products"
-                className={({ isActive }) =>
-                  `${styles.commerceLink} ${isActive ? styles.commerceLinkActive : ""}`
-                }
-                aria-label="My Products"
-                title="My Products"
-              >
-                <IoCubeOutline aria-hidden="true" />
-                <span>My Products</span>
-              </NavLink>
-              <NavLink
-                to="/orders"
-                className={({ isActive }) =>
-                  `${styles.commerceLink} ${isActive ? styles.commerceLinkActive : ""}`
-                }
-                aria-label="Orders"
-                title="Orders"
-              >
-                <IoReceiptOutline aria-hidden="true" />
-                <span>Orders</span>
-              </NavLink>
-            </nav>
-          ) : null}
-
-          <div className={styles.credits} title="Available credits">
-            <span className={styles.creditsIcon} aria-hidden="true">
-              <IoCashOutline />
-            </span>
-            <span className={styles.creditsValue}>
-              {formatBalance(user?.balance ?? 0)}
-            </span>
-            <span className={styles.creditsCurrency}>CR</span>
-          </div>
-
-          {!user ? (
-            <Button href="/login" size="sm" className={styles.signInButton}>
-              Sign In
-            </Button>
+            <DropdownMenu
+              label="Account"
+              items={accountMenuItems(user, signOut)}
+              renderTrigger={(props) => (
+                <button
+                  type="button"
+                  className={styles.accountButton}
+                  aria-label="Account menu"
+                  {...props}
+                >
+                  <span className={styles.avatar}>
+                    {avatar ? <Avatar blob={avatar} /> : <IoPersonCircleOutline />}
+                  </span>
+                  <span className={styles.accountName}>
+                    {user.fullName || "Account"}
+                  </span>
+                </button>
+              )}
+            />
           ) : (
-            <Link
-              to="/profile"
-              className={styles.profile}
-              aria-label="Open profile"
-            >
-              <span className={styles.userBox}>
-                <small>Account</small>
-                <strong className={styles.usernameText}>
-                  {user.fullName || "A2MaTeX user"}
-                </strong>
-              </span>
-              <span className={styles.avatar}>
-                {avatar ? <Avatar blob={avatar} /> : <IoPersonCircleOutline />}
-              </span>
-            </Link>
+            <div className={styles.authActions}>
+              <Button to="/login" variant="ghost" size="sm">
+                Sign in
+              </Button>
+              <Button to="/register" size="sm" className={styles.registerButton}>
+                Create account
+              </Button>
+            </div>
           )}
         </div>
       </div>
+
+      <Drawer open={menuOpen} onClose={closeMenu} title="Menu" width={320}>
+        <div className={styles.mobileMenu}>
+          <HeaderSearch onSubmitted={closeMenu} />
+          <nav aria-label="Main navigation" className={styles.mobileNav}>
+            {MAIN_NAV.map(({ to, label, end, icon: Icon }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={end}
+                onClick={closeMenu}
+                className={({ isActive }) =>
+                  cx(styles.mobileLink, isActive && styles.mobileLinkActive)
+                }
+              >
+                <Icon aria-hidden="true" />
+                {label}
+              </NavLink>
+            ))}
+          </nav>
+          {user ? (
+            <>
+              <BalanceChip user={user} />
+              <nav aria-label="Account" className={styles.mobileNav}>
+                {accountMenuItems(user, signOut)
+                  .filter((item) => item.label)
+                  .map((item) =>
+                    item.to ? (
+                      <NavLink
+                        key={item.label}
+                        to={item.to}
+                        onClick={closeMenu}
+                        className={({ isActive }) =>
+                          cx(styles.mobileLink, isActive && styles.mobileLinkActive)
+                        }
+                      >
+                        {item.icon}
+                        {item.label}
+                      </NavLink>
+                    ) : (
+                      <button
+                        key={item.label}
+                        type="button"
+                        className={cx(styles.mobileLink, item.danger && styles.danger)}
+                        onClick={() => {
+                          closeMenu();
+                          item.onSelect();
+                        }}
+                      >
+                        {item.icon}
+                        {item.label}
+                      </button>
+                    ),
+                  )}
+              </nav>
+            </>
+          ) : (
+            <div className={styles.mobileAuth}>
+              <Button to="/login" variant="secondary" fullWidth onClick={closeMenu}>
+                Sign in
+              </Button>
+              <Button to="/register" fullWidth onClick={closeMenu}>
+                Create account
+              </Button>
+            </div>
+          )}
+        </div>
+      </Drawer>
     </header>
   );
 };
