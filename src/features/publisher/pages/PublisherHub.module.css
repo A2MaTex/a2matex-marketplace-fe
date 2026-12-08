@@ -4,7 +4,7 @@
   /* Fill the remaining viewport height below the app header */
   height: calc(100svh - var(--header-height) - 1px);
   overflow: hidden;
-  background: #060810;
+  background: var(--color-surface-sunken);
 }
 
 /* Right panel – takes remaining width */

@@ -1,17 +1,5 @@
-import styles from "../SubmissionsPage.module.css";
+import { StatusBadge } from "@/common/components/ui";
 
-const LABELS = {
-  PENDING_SCAN: "Pending scan",
-  READY_FOR_REVIEW: "Ready for review",
-  CHANGES_REQUESTED: "Changes requested",
-  APPROVED: "Approved",
-  REJECTED: "Rejected",
-};
-
-const SubmissionStatusBadge = ({ status }) => (
-  <span className={`${styles.statusBadge} ${styles[`status${status}`]}`}>
-    {LABELS[status] ?? status}
-  </span>
-);
+const SubmissionStatusBadge = ({ status }) => <StatusBadge status={status} />;
 
 export default SubmissionStatusBadge;

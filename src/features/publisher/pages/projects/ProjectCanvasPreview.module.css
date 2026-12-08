@@ -5,12 +5,12 @@
   align-items: center;
   justify-content: center;
   padding: 28px;
-  color: #718096;
+  color: var(--color-text-subtle);
   text-align: center;
 }
 
 .fallback strong {
-  color: #aab8c9;
+  color: var(--color-text-muted);
   font-size: 11px;
 }
 

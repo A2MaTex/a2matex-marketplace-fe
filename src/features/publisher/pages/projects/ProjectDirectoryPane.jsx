@@ -1,3 +1,4 @@
+import { StatusBadge } from "@/common/components/ui";
 import { useMemo } from "react";
 import {
   FiChevronLeft,
@@ -141,13 +142,7 @@ const ProjectDirectoryPane = ({
                   >
                     <span className={styles.projectTopline}>
                       <span className={styles.projectName}>{project.name}</span>
-                      <span
-                        className={`${styles.statusBadge} ${
-                          project.status === "ACTIVE" ? styles.statusActive : styles.statusArchived
-                        }`}
-                      >
-                        {project.status}
-                      </span>
+                      <StatusBadge status={project.status} />
                     </span>
                     <span className={styles.projectDescription}>
                       {project.description || "No project description"}

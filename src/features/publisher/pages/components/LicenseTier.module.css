@@ -18,8 +18,8 @@
   max-width: 160px;
   border-radius: 10px;
   padding: 14px 12px 12px;
-  border: 1px solid #1e2537;
-  background: #0d111e;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface-raised);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -27,7 +27,7 @@
 }
 
 .cardActive {
-  border-color: #1e2537;
+  border-color: var(--color-border);
 }
 
 .cardInactive {
@@ -35,7 +35,7 @@
 }
 
 .card:hover {
-  border-color: #2e3448;
+  border-color: var(--color-border-strong);
 }
 
 /* ── Badge ── */
@@ -53,28 +53,28 @@
 }
 
 .badgePopular {
-  background: #0e2a2a;
-  color: #00e5cc;
-  border: 1px solid rgba(0, 229, 204, 0.3);
+  background: var(--color-surface-raised);
+  color: var(--color-primary);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 40%, transparent);
 }
 
 .badgeSave {
-  background: #1a2510;
-  color: #84cc16;
-  border: 1px solid rgba(132, 204, 22, 0.3);
+  background: var(--color-surface-raised);
+  color: var(--color-success);
+  border: 1px solid color-mix(in srgb, var(--color-success) 40%, transparent);
 }
 
 .badgeLifetime {
-  background: #1a1535;
-  color: #a78bfa;
-  border: 1px solid rgba(167, 139, 250, 0.3);
+  background: var(--color-surface-hover);
+  color: var(--color-info);
+  border: 1px solid color-mix(in srgb, var(--color-info) 40%, transparent);
 }
 
 /* ── Card content ── */
 .cardLabel {
   font-size: 13px;
   font-weight: 600;
-  color: #e2e8f0;
+  color: var(--color-text);
   margin-top: 4px;
 }
 
@@ -85,8 +85,8 @@
   flex-shrink: 0;
 }
 
-.dotActive   { background: #00e5cc; }
-.dotInactive { background: #374151; }
+.dotActive   { background: var(--color-primary); }
+.dotInactive { background: var(--color-surface-hover); }
 
 /* ── Price input ── */
 .priceWrap {
@@ -99,16 +99,16 @@
   position: absolute;
   left: 8px;
   font-size: 13px;
-  color: #64748b;
+  color: var(--color-text-subtle);
   pointer-events: none;
 }
 
 .priceInput {
   width: 100%;
-  background: #080b14;
-  border: 1px solid #1a1f35;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 6px;
-  color: #e2e8f0;
+  color: var(--color-text);
   font-size: 15px;
   font-weight: 700;
   padding: 6px 8px 6px 22px;
@@ -122,12 +122,12 @@
 .priceInput::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
 .priceInput:focus {
-  border-color: #00e5cc;
+  border-color: var(--color-primary);
 }
 
 .vndHint {
   font-size: 10px;
-  color: #4b5268;
+  color: var(--color-text-subtle);
 }
 
 /* ── Card footer (status + toggle) ── */
@@ -142,7 +142,7 @@
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.06em;
-  color: #4b5268;
+  color: var(--color-text-subtle);
 }
 
 /* ── Toggle switch ── */
@@ -163,14 +163,14 @@
 .toggleTrack {
   width: 32px;
   height: 18px;
-  background: #1e2537;
+  background: var(--color-surface-hover);
   border-radius: 9px;
   position: relative;
   transition: background 0.2s;
 }
 
 .toggleInput:checked + .toggleTrack {
-  background: #00e5cc;
+  background: var(--color-primary);
 }
 
 .toggleThumb {
@@ -180,9 +180,9 @@
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--color-surface);
   transition: transform 0.2s;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+  box-shadow: var(--shadow-md);
 }
 
 .toggleInput:checked ~ .toggleTrack .toggleThumb,
@@ -202,21 +202,21 @@
   align-items: center;
   gap: 12px;
   padding: 8px 12px;
-  background: #0a0e1a;
-  border: 1px solid #1e2537;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   font-size: 13px;
-  color: #e2e8f0;
+  color: var(--color-text);
 }
 
 .customName { flex: 1; font-weight: 500; }
-.customDuration { color: #64748b; font-size: 12px; }
+.customDuration { color: var(--color-text-subtle); font-size: 12px; }
 .customPrice { font-weight: 700; min-width: 70px; text-align: right; }
 
 .removeCustomBtn {
   background: transparent;
   border: none;
-  color: #64748b;
+  color: var(--color-text-subtle);
   font-size: 18px;
   cursor: pointer;
   padding: 0 4px;
@@ -224,14 +224,14 @@
   transition: color 0.15s;
 }
 
-.removeCustomBtn:hover { color: #f87171; }
+.removeCustomBtn:hover { color: var(--color-danger); }
 
 /* ── Add custom form ── */
 .customForm {
-  border: 1px solid #1e2537;
+  border: 1px solid var(--color-border);
   border-radius: 10px;
   padding: 14px 16px;
-  background: #0a0e1a;
+  background: var(--color-surface);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -241,7 +241,7 @@
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.06em;
-  color: #64748b;
+  color: var(--color-text-subtle);
   text-transform: uppercase;
 }
 
@@ -264,15 +264,15 @@
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.07em;
-  color: #4b5268;
+  color: var(--color-text-subtle);
   text-transform: uppercase;
 }
 
 .customInput {
-  background: #080b14;
-  border: 1px solid #1a1f35;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 6px;
-  color: #e2e8f0;
+  color: var(--color-text);
   font-size: 13px;
   padding: 7px 10px;
   outline: none;
@@ -285,15 +285,15 @@
 .customInput::-webkit-outer-spin-button,
 .customInput::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
-.customInput:focus { border-color: #00e5cc; }
+.customInput:focus { border-color: var(--color-primary); }
 
-.customInput::placeholder { color: #2e3448; }
+.customInput::placeholder { color: var(--color-text-subtle); }
 
 .customSelect {
-  background: #080b14;
-  border: 1px solid #1a1f35;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 6px;
-  color: #e2e8f0;
+  color: var(--color-text);
   font-size: 13px;
   padding: 7px 8px;
   outline: none;
@@ -303,7 +303,7 @@
   transition: border-color 0.2s;
 }
 
-.customSelect:focus { border-color: #00e5cc; }
+.customSelect:focus { border-color: var(--color-primary); }
 
 .customPriceWrap {
   position: relative;
@@ -316,10 +316,10 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: #0d111e;
-  border: 1px solid #00e5cc;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-primary);
   border-radius: 7px;
-  color: #00e5cc;
+  color: var(--color-primary);
   font-size: 12px;
   font-weight: 600;
   padding: 7px 14px;
@@ -330,8 +330,8 @@
 }
 
 .addBtn:hover:not(:disabled) {
-  background: #00e5cc;
-  color: #07111a;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
 }
 
 .addBtn:disabled {

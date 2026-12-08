@@ -4,7 +4,7 @@
   flex: 1;
   overflow: auto;
   padding: 24px 28px 28px;
-  background: #090e17;
+  background: var(--color-surface);
 }
 
 .projectHeader {
@@ -48,25 +48,25 @@
 }
 
 .projectActionButton {
-  border: 1px solid #29364a;
-  color: #a9b7ca;
-  background: #101824;
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text-muted);
+  background: var(--color-surface-raised);
 }
 
 .projectActionButton:hover:not(:disabled) {
-  border-color: #397e91;
-  color: #79d8e9;
+  border-color: var(--color-primary);
+  color: var(--color-primary);
 }
 
 .archiveActionButton {
-  border: 1px solid rgba(255, 112, 124, 0.22);
-  color: #d98a92;
-  background: rgba(255, 90, 105, 0.05);
+  border: 1px solid color-mix(in srgb, var(--color-danger) 40%, transparent);
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
 }
 
 .archiveActionButton:hover:not(:disabled) {
-  border-color: rgba(255, 112, 124, 0.45);
-  color: #ff9ca5;
+  border-color: color-mix(in srgb, var(--color-danger) 40%, transparent);
+  color: var(--color-danger);
 }
 
 .projectActionButton:disabled,
@@ -78,15 +78,15 @@
 .notice {
   margin: -4px 0 14px;
   padding: 8px 10px;
-  border: 1px solid rgba(64, 221, 170, 0.15);
+  border: 1px solid color-mix(in srgb, var(--color-success) 40%, transparent);
   border-radius: 7px;
-  color: #77dcb9;
-  background: rgba(64, 221, 170, 0.055);
+  color: var(--color-success);
+  background: var(--color-success-soft);
   font-size: 10px;
 }
 
 .eyebrow {
-  color: #58667b;
+  color: var(--color-text-subtle);
   font-size: 9px;
   font-weight: 700;
   letter-spacing: 0.13em;
@@ -103,7 +103,7 @@
 
 .projectHeader h1 {
   overflow: hidden;
-  color: #e5edf6;
+  color: var(--color-text);
   font-size: 21px;
   line-height: 1.25;
   text-overflow: ellipsis;
@@ -113,7 +113,7 @@
 .projectDescription {
   max-width: 760px;
   margin-top: 7px;
-  color: #778499;
+  color: var(--color-text-muted);
   font-size: 11px;
   line-height: 1.55;
 }
@@ -133,21 +133,21 @@
 }
 
 .readOnlyBadge {
-  border: 1px solid rgba(82, 198, 222, 0.2);
-  color: #73d9ec;
-  background: rgba(82, 198, 222, 0.07);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 40%, transparent);
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
 }
 
 .statusBadge.active {
-  border: 1px solid rgba(64, 221, 170, 0.25);
-  color: #4ce0ad;
-  background: rgba(64, 221, 170, 0.07);
+  border: 1px solid color-mix(in srgb, var(--color-success) 40%, transparent);
+  color: var(--color-success);
+  background: var(--color-success-soft);
 }
 
 .statusBadge.archived {
-  border: 1px solid #343e50;
-  color: #8792a3;
-  background: rgba(135, 146, 163, 0.07);
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text-muted);
+  background: var(--color-surface-hover);
 }
 
 .stats {
@@ -156,8 +156,8 @@
   gap: 0;
   margin: 0 0 18px;
   padding: 13px 0;
-  border-top: 1px solid #182231;
-  border-bottom: 1px solid #182231;
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .stats article {
@@ -165,20 +165,20 @@
   flex-direction: column;
   gap: 5px;
   padding: 2px 18px;
-  border-left: 1px solid #1b2635;
+  border-left: 1px solid var(--color-border);
 }
 
 .stats article:first-child { border-left: 0; padding-left: 2px; }
 
 .stats span {
-  color: #5e6b80;
+  color: var(--color-text-subtle);
   font-size: 9px;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
 .stats strong {
-  color: #cfe0ee;
+  color: var(--color-text);
   font-family: var(--mono);
   font-size: 17px;
 }
@@ -186,8 +186,8 @@
 .summaryCard {
   border-radius: 12px;
   overflow: hidden;
-  background: #0c121d;
-  box-shadow: inset 0 0 0 1px #1b2635;
+  background: var(--color-surface-raised);
+  box-shadow: inset 0 0 0 1px var(--color-border);
 }
 
 .summaryHeading {
@@ -196,12 +196,12 @@
   justify-content: space-between;
   gap: 16px;
   padding: 14px 16px;
-  border-bottom: 1px solid #1b2333;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .summaryHeading h2 {
   margin-top: 3px;
-  color: #cdd9e7;
+  color: var(--color-text);
   font-size: 13px;
 }
 
@@ -221,38 +221,38 @@
 .primaryButton {
   padding: 8px 11px;
   border: 0;
-  color: #031116;
-  background: #40d3e9;
+  color: var(--color-on-primary);
+  background: var(--color-primary);
 }
 
 .secondaryButton {
   margin-top: 8px;
   padding: 7px 10px;
-  border: 1px solid #2a3547;
-  color: #84dcec;
-  background: #101725;
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-primary);
+  background: var(--color-surface-raised);
 }
 
 .graphPreview {
   height: clamp(270px, 43vh, 470px);
-  border-top: 1px solid #1b2635;
-  border-bottom: 1px solid #1b2635;
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .previewLoading {
   height: 100%;
   display: grid;
   place-items: center;
-  color: #607086;
+  color: var(--color-text-subtle);
   font-size: 9px;
-  background: #09101a;
+  background: var(--color-surface);
 }
 
 .metadata {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   margin: 0;
-  border-top: 1px solid #1b2333;
+  border-top: 1px solid var(--color-border);
 }
 
 .metadata div {
@@ -260,21 +260,21 @@
 }
 
 .metadata div + div {
-  border-left: 1px solid #1b2333;
+  border-left: 1px solid var(--color-border);
 }
 
 .metadata dt {
   display: flex;
   align-items: center;
   gap: 6px;
-  color: #58667b;
+  color: var(--color-text-subtle);
   font-size: 9px;
   text-transform: uppercase;
 }
 
 .metadata dd {
   margin: 5px 0 0;
-  color: #9eacbf;
+  color: var(--color-text-muted);
   font-family: var(--mono);
   font-size: 9px;
 }
@@ -296,21 +296,21 @@
   display: grid;
   place-items: center;
   margin-bottom: 15px;
-  border: 1px solid #223044;
+  border: 1px solid var(--color-border);
   border-radius: 11px;
-  color: #69cfe3;
-  background: #101a28;
+  color: var(--color-primary);
+  background: var(--color-surface-raised);
 }
 
 .statePanel h2 {
-  color: #cbd7e5;
+  color: var(--color-text);
   font-size: 16px;
 }
 
 .statePanel p {
   max-width: 470px;
   margin-top: 8px;
-  color: #6d798e;
+  color: var(--color-text-subtle);
   font-size: 14px;
   line-height: 1.6;
 }
@@ -318,8 +318,8 @@
 .skeletonHeader,
 .skeletonGrid span,
 .skeletonCanvas {
-  border: 1px solid #192231;
-  background: linear-gradient(90deg, #0e1420 20%, #151d2b 50%, #0e1420 80%);
+  border: 1px solid var(--color-border);
+  background: linear-gradient(90deg, var(--color-surface-raised) 20%, var(--color-surface-raised) 50%, var(--color-surface-raised) 80%);
   background-size: 240% 100%;
   animation: shimmer 1.3s linear infinite;
 }
@@ -368,7 +368,7 @@
   .archiveActionButton { flex: 1; }
   .stats { grid-template-columns: 1fr; }
   .metadata { grid-template-columns: 1fr; }
-  .metadata div + div { border-left: 0; border-top: 1px solid #1b2333; }
+  .metadata div + div { border-left: 0; border-top: 1px solid var(--color-border); }
 }
 .previewError {
   display: flex;
@@ -378,7 +378,7 @@
   justify-content: center;
   flex-direction: column;
   gap: 8px;
-  color: #aab8c9;
+  color: var(--color-text-muted);
   font-size: 12px;
   text-align: center;
 }
@@ -389,9 +389,9 @@
 
 .previewError button {
   padding: 7px 11px;
-  border: 1px solid rgba(102, 231, 218, 0.35);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 40%, transparent);
   border-radius: 8px;
-  background: rgba(102, 231, 218, 0.08);
-  color: #9af2e9;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
   cursor: pointer;
 }

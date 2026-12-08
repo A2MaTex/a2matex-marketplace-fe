@@ -5,9 +5,9 @@
   display: flex;
   flex-direction: column;
   overflow-y: auto;
-  color: #dce6f2;
-  background: #080d15;
-  scrollbar-color: #30415a transparent;
+  color: var(--color-text);
+  background: var(--color-surface);
+  scrollbar-color: var(--color-text-subtle) transparent;
 }
 
 .header {
@@ -19,8 +19,8 @@
   align-items: center;
   gap: 16px;
   padding: 10px 26px;
-  border-bottom: 1px solid #1b2635;
-  background: rgba(12, 18, 28, 0.96);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-raised);
   backdrop-filter: blur(10px);
 }
 
@@ -32,22 +32,22 @@
   place-items: center;
   border: 0;
   border-radius: 8px;
-  color: #8190a4;
+  color: var(--color-text-muted);
   background: transparent;
   cursor: pointer;
   text-decoration: none;
 }
 
 .backButton:hover {
-  color: #d9e5ef;
-  background: #141d2a;
+  color: var(--color-text);
+  background: var(--color-surface-raised);
 }
 
 .titleBlock { min-width: 0; display: flex; align-items: center; gap: 11px; }
-.titleBlock > span { width: 38px; height: 38px; flex: 0 0 auto; display: grid; place-items: center; border: 1px solid #286f80; border-radius: 9px; color: #59d5ea; background: rgba(48, 199, 224, 0.1); }
-.titleBlock p { margin: 0; color: #5ba9ba; font-size: 10px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
-.titleBlock h1 { margin: 1px 0 0; color: #e4ecf5; font-size: 19px; line-height: 1.25; }
-.titleBlock small { display: block; margin-top: 2px; overflow: hidden; color: #7d8ba0; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.titleBlock > span { width: 38px; height: 38px; flex: 0 0 auto; display: grid; place-items: center; border: 1px solid var(--color-primary); border-radius: 9px; color: var(--color-primary); background: var(--color-primary-soft); }
+.titleBlock p { margin: 0; color: var(--color-primary); font-size: 10px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
+.titleBlock h1 { margin: 1px 0 0; color: var(--color-text); font-size: 19px; line-height: 1.25; }
+.titleBlock small { display: block; margin-top: 2px; overflow: hidden; color: var(--color-text-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .formArea { min-height: 0; flex: 1; display: flex; }
 
 @media (max-width: 760px) {

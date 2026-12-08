@@ -8,7 +8,7 @@ export const MAIN_NAV = [
 ];
 
 export const HUB_LINKS = {
-  publisher: "/publisher/projects",
+  publisher: "/publisher/overview",
   admin: "/admin/submissions",
 };
 

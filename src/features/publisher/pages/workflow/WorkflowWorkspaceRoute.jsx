@@ -1,18 +1,20 @@
 import { lazy, Suspense } from "react";
-import PublisherSectionPlaceholder from "../placeholders/PublisherSectionPlaceholder";
+import { Spinner } from "@/common/components/ui";
 
 const WorkflowWorkspace = lazy(() => import("./WorkflowWorkspace"));
 
-const WorkflowWorkspaceRoute = () => (
-  <Suspense
-    fallback={
-      <PublisherSectionPlaceholder
-        eyebrow="Workflow"
-        title="Loading viewer"
-        description="Preparing the read-only canvas..."
-      />
-    }
+const loading = (
+  <div
+    role="status"
+    style={{ display: "flex", flex: 1, alignItems: "center", justifyContent: "center", gap: 8 }}
   >
+    <Spinner />
+    <span style={{ color: "var(--color-text-muted)" }}>Loading the workflow viewer…</span>
+  </div>
+);
+
+const WorkflowWorkspaceRoute = () => (
+  <Suspense fallback={loading}>
     <WorkflowWorkspace />
   </Suspense>
 );

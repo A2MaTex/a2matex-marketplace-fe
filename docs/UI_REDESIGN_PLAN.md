@@ -135,16 +135,28 @@ One PR per phase into FE `main`. Each phase is checked before its PR:
 - Shared long-text styles in `src/styles/prose.module.css`.
 - Found while testing (not caused by the redesign): the local backend returns 404 for `GET /entitlements/me` and `GET /orders/me`, so product pages show "Retry access check" when signed in.
 
-## 9. Phase 3 notes (implemented, not yet checked against live data)
+## 9. Phase 3 notes (implemented)
 
 - Account area: `features/profile/components/account/AccountLayout` (avatar, name, roles, balance + Top up) with tab links Profile / My products / Orders / Wallet. Routes kept; **new route `/wallet`** (signed-in only) on `GET /wallet-transactions`.
 - Profile: personal info, links, photo, password in cards; sticky save bar that tracks unsaved changes; publisher call-to-action rewritten (removed the inaccurate "85% payout / DRM Enclave / .exe" copy, fake "2FA: ACTIVE" and "VERIFIED" badges, and "Available Fuel … CR").
 - My products cards, Orders table (click a row for detail), Order detail cards; commerce badges/pagination/states now use the shared UI kit.
 - Avatar upload and publisher-activation modals moved to tokens; Publisher Terms HTML in the activation modal is now sanitized with DOMPurify.
 - Balance is labelled VND everywhere (header chip now opens `/wallet`).
-- Blocked: the local backend no longer starts on the latest `staging` code because 4 migrations are pending and `20261125100000_add_wallet_ledger` stops on a wallet mismatch for the local QA user `qa_ui_customer` (balance 0 vs history −83,000). The migration was rolled back cleanly; the local data needs a decision before the account pages can be checked with real data.
+- Checked on 08/12/2026 against a freshly reset local database (all migrations applied).
 
-## 10. Risks and open questions
+## 10. Phase 4 notes (implemented)
+
+- Publisher Hub is themed (light + dark): `/publisher` added to the themed prefixes. About 1,200 hard-coded colours in 20 publisher CSS modules were mapped to tokens (surfaces, borders, text, status colours, focus rings); React Flow uses `colorMode` and themed edges, minimap and dots.
+- **New Overview** (`/publisher/overview`, the hub's home): balance, net earnings, live products, waiting for review; a "Publishing flow" card (Studio → Product → Submission → Release) with counts, the current step and what to do next; latest 5 submissions. Counts come from the existing list APIs (`totalItems`).
+- **New Earnings & payouts** (`/publisher/earnings`, replaces the Payment and Statistics placeholders, old URLs redirect): summary cards from `GET /publisher-earnings/summary`; Sales tab from `GET /publisher-earnings`; Withdrawals tab from `GET /withdrawals/me`; Request withdrawal dialog (`POST /withdrawals` with an `Idempotency-Key` per set of details); cancel a pending request (`POST /withdrawals/:id/cancel`). Bank account numbers are masked in the list. The balance in the header updates from `balanceAfter`.
+- Sidebar regrouped: Home / Publishing flow / Money.
+- Project, product, submission and release badges now use the shared `StatusBadge`.
+- Fixed: version inputs on Create submission overflowed their card (no `box-sizing`); the workflow viewer's loading screen used the removed placeholder.
+- Removed dead code: `PublisherHub.jsx` and the components only it used (`ProductForm`, `ProjectSidebar`, `ProjectItem`, publisher `LicenseTier`, `GalleryUpload`, `IconUpload`, `usePublisherData`, `useProductForm`) — its imports pointed at paths that no longer exist.
+- **Not done in Phase 4:** sectioned product editor with an unsaved-changes guard, and one master–detail pattern for the four lists. The existing pages keep their layout; they are only themed.
+- Backend notes: the cooldown error drops `nextAllowedAt` (the FE shows the time if it arrives); the publisher withdrawal list returns 403 `Error.PublisherNotActivated` until the account is activated.
+
+## 11. Risks and open questions
 
 - **Merge conflicts:** the redesign touches almost every page; other FE branches (`feat/admin`, `feat/publisher-hub`, …) should be merged first or frozen per phase.
 - **Docs impact:** SRS III.2 wireframes (43 screens) and Report 5 test cases describing screens will be outdated after each phase — schedule an update after Phase 5.

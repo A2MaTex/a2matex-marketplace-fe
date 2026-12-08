@@ -1,8 +1,8 @@
 import {
-  FiActivity,
   FiBox,
-  FiCreditCard,
+  FiDollarSign,
   FiGitBranch,
+  FiGrid,
   FiLayers,
   FiPackage,
 } from "react-icons/fi";
@@ -10,22 +10,20 @@ import {
 /** Publisher Hub sidebar, in the order of the publishing flow. */
 export const PUBLISHER_NAV_SECTIONS = [
   {
-    label: "Tool pipeline",
+    label: "Home",
+    items: [{ label: "Overview", to: "/publisher/overview", icon: FiGrid }],
+  },
+  {
+    label: "Publishing flow",
     items: [
       { label: "Projects & Drafts", to: "/publisher/projects", icon: FiGitBranch },
       { label: "Products & Offers", to: "/publisher/products", icon: FiBox },
       { label: "Submissions & Scans", to: "/publisher/submissions", icon: FiLayers },
+      { label: "Releases", to: "/publisher/releases", icon: FiPackage },
     ],
   },
   {
-    label: "Deployment & ops",
-    items: [{ label: "Release Versions", to: "/publisher/releases", icon: FiPackage }],
-  },
-  {
-    label: "Earnings & insights",
-    items: [
-      { label: "Payment Config", to: "/publisher/payment", icon: FiCreditCard },
-      { label: "Summary & Statistics", to: "/publisher/statistics", icon: FiActivity },
-    ],
+    label: "Money",
+    items: [{ label: "Earnings & payouts", to: "/publisher/earnings", icon: FiDollarSign }],
   },
 ];

@@ -4,7 +4,7 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: #060810;
+  background: var(--color-surface-sunken);
 }
 
 /* ── Empty state ── */
@@ -15,17 +15,17 @@
   align-items: center;
   justify-content: center;
   gap: 16px;
-  color: #2e3448;
+  color: var(--color-text-subtle);
   padding: 40px;
 }
 
 .emptyIcon {
-  color: #1e2537;
+  color: var(--color-text-subtle);
 }
 
 .emptyText {
   font-size: 14px;
-  color: #4b5268;
+  color: var(--color-text-subtle);
   text-align: center;
   margin: 0;
   max-width: 320px;
@@ -37,23 +37,23 @@
   align-items: center;
   gap: 12px;
   padding: 16px 24px 14px;
-  border-bottom: 1px solid #0f1420;
+  border-bottom: 1px solid var(--color-border);
   flex-shrink: 0;
 }
 
 .pageTitle {
   font-size: 20px;
   font-weight: 700;
-  color: #f1f5f9;
+  color: var(--color-text);
   margin: 0;
 }
 
 .versionTag {
   font-size: 11px;
   font-weight: 600;
-  color: #00e5cc;
-  background: rgba(0, 229, 204, 0.1);
-  border: 1px solid rgba(0, 229, 204, 0.25);
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
+  border: 1px solid color-mix(in srgb, var(--color-primary) 40%, transparent);
   border-radius: 5px;
   padding: 3px 8px;
 }
@@ -64,9 +64,9 @@
   gap: 5px;
   font-size: 11px;
   font-weight: 600;
-  color: #4ade80;
-  background: rgba(74, 222, 128, 0.08);
-  border: 1px solid rgba(74, 222, 128, 0.2);
+  color: var(--color-success);
+  background: var(--color-success-soft);
+  border: 1px solid color-mix(in srgb, var(--color-success) 40%, transparent);
   border-radius: 5px;
   padding: 3px 8px;
 }
@@ -90,13 +90,13 @@
 }
 
 .formScroll::-webkit-scrollbar-thumb {
-  background: #1a1f35;
+  background: var(--color-surface-hover);
   border-radius: 3px;
 }
 
 /* ── Section ── */
 .section {
-  border-bottom: 1px solid #0f1420;
+  border-bottom: 1px solid var(--color-border);
   padding: 24px 0;
 }
 
@@ -122,8 +122,8 @@
   justify-content: center;
   width: 30px;
   height: 30px;
-  background: #0d111e;
-  border: 1px solid #1e2537;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   font-size: 14px;
 }
@@ -143,7 +143,7 @@
 .sectionTitle {
   font-size: 15px;
   font-weight: 700;
-  color: #e2e8f0;
+  color: var(--color-text);
   margin: 0;
 }
 
@@ -151,9 +151,9 @@
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.06em;
-  color: #f97316;
-  background: rgba(249, 115, 22, 0.1);
-  border: 1px solid rgba(249, 115, 22, 0.25);
+  color: var(--color-warning);
+  background: var(--color-warning-soft);
+  border: 1px solid color-mix(in srgb, var(--color-warning) 40%, transparent);
   border-radius: 4px;
   padding: 2px 7px;
 }
@@ -161,9 +161,9 @@
 .counterBadge {
   font-size: 11px;
   font-weight: 700;
-  color: #64748b;
-  background: #0d111e;
-  border: 1px solid #1e2537;
+  color: var(--color-text-subtle);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
   border-radius: 4px;
   padding: 2px 7px;
   margin-left: auto;
@@ -171,7 +171,7 @@
 
 .sectionSubtitle {
   font-size: 12px;
-  color: #4b5268;
+  color: var(--color-text-subtle);
   margin: 4px 0 0;
   line-height: 1.5;
 }
@@ -218,26 +218,26 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #9ca3af;
+  color: var(--color-text-muted);
 }
 
 .required {
-  color: #f87171;
+  color: var(--color-danger);
   margin-left: 2px;
 }
 
 .fieldHint {
   font-size: 11px;
-  color: #4b5268;
+  color: var(--color-text-subtle);
 }
 
 /* ── Text inputs ── */
 .textInput {
   width: 100%;
-  background: #080b14;
-  border: 1px solid #1a1f35;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
-  color: #e2e8f0;
+  color: var(--color-text);
   font-size: 14px;
   padding: 10px 14px;
   outline: none;
@@ -247,20 +247,20 @@
 }
 
 .textInput:focus {
-  border-color: #00e5cc;
-  box-shadow: 0 0 0 3px rgba(0, 229, 204, 0.1);
+  border-color: var(--color-primary);
+  box-shadow: var(--focus-ring);
 }
 
 .textInput::placeholder {
-  color: #2e3448;
+  color: var(--color-text-subtle);
 }
 
 .textarea {
   width: 100%;
-  background: #080b14;
-  border: 1px solid #1a1f35;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
-  color: #e2e8f0;
+  color: var(--color-text);
   font-size: 13px;
   padding: 10px 14px;
   outline: none;
@@ -272,20 +272,20 @@
 }
 
 .textarea:focus {
-  border-color: #00e5cc;
-  box-shadow: 0 0 0 3px rgba(0, 229, 204, 0.1);
+  border-color: var(--color-primary);
+  box-shadow: var(--focus-ring);
 }
 
 .textarea::placeholder {
-  color: #2e3448;
+  color: var(--color-text-subtle);
 }
 
 /* ── Slug display ── */
 .slugDisplay {
   display: flex;
   align-items: center;
-  background: #080b14;
-  border: 1px solid #1a1f35;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   padding: 9px 14px;
   gap: 2px;
@@ -294,14 +294,14 @@
 
 .slugPrefix {
   font-size: 13px;
-  color: #2e3448;
+  color: var(--color-text-subtle);
   flex-shrink: 0;
   font-family: ui-monospace, monospace;
 }
 
 .slugValue {
   font-size: 13px;
-  color: #64748b;
+  color: var(--color-text-subtle);
   font-family: ui-monospace, monospace;
   white-space: nowrap;
   overflow: hidden;
@@ -315,8 +315,8 @@
   justify-content: space-between;
   gap: 16px;
   padding: 14px 24px;
-  border-top: 1px solid #0f1420;
-  background: #070a14;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
   flex-shrink: 0;
   flex-wrap: wrap;
 }
@@ -328,7 +328,7 @@
 }
 
 .readyIcon {
-  color: #00e5cc;
+  color: var(--color-primary);
   flex-shrink: 0;
 }
 
@@ -341,12 +341,12 @@
 .readyTitle {
   font-size: 13px;
   font-weight: 600;
-  color: #e2e8f0;
+  color: var(--color-text);
 }
 
 .readySubtitle {
   font-size: 11px;
-  color: #4b5268;
+  color: var(--color-text-subtle);
 }
 
 .bottomActions {
@@ -357,7 +357,7 @@
 
 .submitError {
   font-size: 12px;
-  color: #f87171;
+  color: var(--color-danger);
   max-width: 240px;
 }
 
@@ -365,9 +365,9 @@
   height: 38px;
   padding: 0 18px;
   background: transparent;
-  border: 1px solid #1e2537;
+  border: 1px solid var(--color-border);
   border-radius: 8px;
-  color: #94a3b8;
+  color: var(--color-text-muted);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -376,26 +376,26 @@
 }
 
 .cancelBtn:hover {
-  border-color: #2e3448;
-  color: #e2e8f0;
+  border-color: var(--color-border-strong);
+  color: var(--color-text);
 }
 
 .submitBtn {
   height: 38px;
   padding: 0 22px;
-  background: linear-gradient(90deg, #00d9f5 0%, #00e5cc 50%, #00f59b 100%);
+  background: linear-gradient(90deg, var(--color-primary) 0%, var(--color-primary) 50%, var(--color-success) 100%);
   background-size: 200% 100%;
   background-position: 0% 50%;
   border: none;
   border-radius: 8px;
-  color: #07111a;
+  color: var(--color-on-primary);
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.05em;
   cursor: pointer;
   font-family: inherit;
   transition: background-position 0.4s ease, box-shadow 0.3s ease, opacity 0.2s;
-  box-shadow: 0 0 16px rgba(0, 229, 204, 0.3);
+  box-shadow: var(--shadow-md);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -404,7 +404,7 @@
 
 .submitBtn:hover:not(:disabled) {
   background-position: 100% 50%;
-  box-shadow: 0 0 26px rgba(0, 229, 204, 0.55);
+  box-shadow: var(--shadow-md);
 }
 
 .submitBtnDisabled,
@@ -418,8 +418,8 @@
 .btnSpinner {
   width: 14px;
   height: 14px;
-  border: 2px solid rgba(7, 17, 26, 0.3);
-  border-top-color: #07111a;
+  border: 2px solid var(--color-border);
+  border-top-color: var(--color-border);
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
 }
@@ -430,7 +430,7 @@
 
 /* ── Summernote editor wrapper ── */
 .editorWrap {
-  border: 1px solid #1a1f35;
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   font-size: 14px;
   overflow: hidden;
@@ -438,6 +438,6 @@
 }
 
 .editorWrap:focus-within {
-  border-color: #00e5cc;
-  box-shadow: 0 0 0 3px rgba(0, 229, 204, 0.1);
+  border-color: var(--color-primary);
+  box-shadow: var(--focus-ring);
 }

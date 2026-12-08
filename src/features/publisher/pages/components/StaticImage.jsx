@@ -31,11 +31,11 @@ const StaticImage = ({
       <div
         className={imgProps.className}
         style={{
-          background: "#0a0e1a",
+          background: "var(--color-surface-sunken)",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          color: "#2e3448",
+          color: "var(--color-text-subtle)",
           fontSize: 11,
           ...(imgProps.style ?? {}),
         }}

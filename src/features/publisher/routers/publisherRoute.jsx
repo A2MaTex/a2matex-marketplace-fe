@@ -3,7 +3,8 @@ import PublisherHubLayout from "../components/PublisherHubLayout/PublisherHubLay
 import ProjectsDraftsPage from "../pages/projects/ProjectsDraftsPage";
 import CreateProductPage from "../pages/products/CreateProductPage";
 import ProductsOffersPage from "../pages/products/ProductsOffersPage";
-import PublisherSectionPlaceholder from "../pages/placeholders/PublisherSectionPlaceholder";
+import EarningsPage from "../pages/earnings/EarningsPage";
+import PublisherOverviewPage from "../pages/overview/PublisherOverviewPage";
 import ProductReleasesPage from "../pages/releases/ProductReleasesPage";
 import CreateSubmissionPage from "../pages/submissions/CreateSubmissionPage";
 import SubmissionsPage from "../pages/submissions/SubmissionsPage";
@@ -18,7 +19,11 @@ export default function publisherRoutes() {
       children: [
         {
           index: true,
-          element: <Navigate to="projects" replace />,
+          element: <Navigate to="overview" replace />,
+        },
+        {
+          path: "overview",
+          element: <PublisherOverviewPage />,
         },
         {
           path: "projects",
@@ -77,25 +82,12 @@ export default function publisherRoutes() {
           element: <ProductReleasesPage />,
         },
         {
-          path: "payment",
-          element: (
-            <PublisherSectionPlaceholder
-              eyebrow="Configuration"
-              title="Payment Config"
-              description="Publisher payment settings will be connected after their API contract is finalized."
-            />
-          ),
+          path: "earnings",
+          element: <EarningsPage />,
         },
-        {
-          path: "statistics",
-          element: (
-            <PublisherSectionPlaceholder
-              eyebrow="Insights"
-              title="Summary & Statistics"
-              description="Publisher analytics are represented by a route shell for now."
-            />
-          ),
-        },
+        // Old sidebar links.
+        { path: "payment", element: <Navigate to="/publisher/earnings" replace /> },
+        { path: "statistics", element: <Navigate to="/publisher/overview" replace /> },
       ],
     },
   ];

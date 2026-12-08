@@ -7,6 +7,7 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { useMemo } from "react";
+import { useTheme } from "@/common/theme/useTheme";
 import WorkflowNode from "./WorkflowNode";
 import { catalogByType } from "./model/nodeCatalog";
 import { toReactFlowEdges, toReactFlowNodes } from "./model/reactFlowAdapter";
@@ -28,11 +29,13 @@ const WorkflowCanvas = ({
     [definitions, selectedNodeId, workflow],
   );
   const edges = useMemo(() => toReactFlowEdges(workflow), [workflow]);
+  const { theme } = useTheme();
 
   return (
     <div className={`${styles.canvas} ${preview ? styles.preview : ""}`}>
       <ReactFlow
         key={graphKey}
+        colorMode={theme}
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}
@@ -59,14 +62,14 @@ const WorkflowCanvas = ({
         proOptions={{ hideAttribution: true }}
         aria-label={preview ? "Workflow graph preview" : "Read-only workflow graph"}
       >
-        <Background variant={BackgroundVariant.Dots} gap={20} size={1.35} color="#28506e" />
+        <Background variant={BackgroundVariant.Dots} gap={20} size={1.35} color="var(--color-border-strong)" />
         {!preview ? (
           <>
             <MiniMap
               pannable
               zoomable
-              nodeColor="#3dbed5"
-              maskColor="rgba(5, 9, 15, 0.7)"
+              nodeColor="var(--color-primary)"
+              maskColor="color-mix(in srgb, var(--color-bg) 70%, transparent)"
               className={styles.minimap}
             />
             <Controls showInteractive={false} className={styles.controls} />
