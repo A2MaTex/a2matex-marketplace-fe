@@ -12,6 +12,7 @@ import StudioReleasePage from "../pages/studio-release/page/StudioReleasePage";
 import AdminSystemSettingsPage from "../pages/system-settings/page/AdminSystemSettingsPage";
 import EntitlementManagementPage from "../pages/entitlements/EntitlementManagementPage";
 import WalletTransactionsPage from "../pages/wallet-transactions/WalletTransactionsPage";
+import AdminAnalyticsPage from "../pages/analytics/AdminAnalyticsPage";
 import UserManage from "../pages/user-manage/page/UserManage";
 import UserDetail from "../pages/user-manage/page/UserDetail";
 import AdminPublishersPage from "../pages/publisher-moderation/page/AdminPublishersPage";
@@ -29,6 +30,7 @@ import {
   MdOutlineRocketLaunch,
   MdOutlineVpnKey,
   MdOutlineSettings,
+  MdOutlineInsights,
 } from "react-icons/md";
 
 export default function adminRoutes() {
@@ -100,6 +102,12 @@ export default function adminRoutes() {
       badge: 5,
       badgeType: "warn",
       element: <Violation />,
+    },
+    {
+      label: "Revenue & Products",
+      icon: <MdOutlineInsights />,
+      path: "/admin/analytics",
+      element: <AdminAnalyticsPage />,
     },
     {
       label: "Revenue & Payout",

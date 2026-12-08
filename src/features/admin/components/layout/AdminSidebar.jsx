@@ -21,10 +21,9 @@ const NAV_SECTIONS = [
     label: "Overview",
     items: [
       {
-        label: "Dashboard",
+        label: "Revenue & Products",
         icon: <FiPieChart />,
-        status: "API needed",
-        disabledReason: "Dashboard metrics require a future aggregate API.",
+        to: "/admin/analytics",
       },
     ],
   },
