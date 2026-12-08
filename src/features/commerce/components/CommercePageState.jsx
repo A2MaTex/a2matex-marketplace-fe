@@ -1,16 +1,12 @@
-import { Link } from "react-router-dom";
-import { FiAlertTriangle, FiBox, FiLogIn, FiRefreshCw } from "react-icons/fi";
+import { FiLogIn, FiPackage } from "react-icons/fi";
+import { Button, EmptyState, ErrorState, Skeleton } from "@/common/components/ui";
 import styles from "./CommercePages.module.css";
 
-export function CommerceLoading({ label = "Loading" }) {
+export function CommerceLoading({ label = "Loading", rows = 3 }) {
   return (
-    <div className={styles.loadingGrid} aria-busy="true" aria-label={label}>
-      {[0, 1, 2].map((item) => (
-        <div className={styles.skeletonCard} key={item}>
-          <span />
-          <span />
-          <span />
-        </div>
+    <div className={styles.loading} aria-busy="true" aria-label={label}>
+      {Array.from({ length: rows }, (_, index) => (
+        <Skeleton key={index} height={72} radius={12} />
       ))}
     </div>
   );
@@ -18,12 +14,12 @@ export function CommerceLoading({ label = "Loading" }) {
 
 export function CommerceEmpty({ title, message, actionLabel, actionTo = "/" }) {
   return (
-    <div className={styles.stateCard}>
-      <span className={styles.stateIcon}><FiBox aria-hidden="true" /></span>
-      <h2>{title}</h2>
-      <p>{message}</p>
-      <Link to={actionTo}>{actionLabel}</Link>
-    </div>
+    <EmptyState
+      icon={<FiPackage />}
+      title={title}
+      description={message}
+      action={actionLabel ? <Button to={actionTo}>{actionLabel}</Button> : null}
+    />
   );
 }
 
@@ -31,32 +27,27 @@ export function CommerceError({ error, onRetry, returnTo }) {
   const unauthorized = error?.status === 401;
   const forbidden = error?.status === 403;
   const notFound = error?.status === 404;
+
+  if (unauthorized) {
+    return (
+      <EmptyState
+        icon={<FiLogIn />}
+        title="Sign in required"
+        description="Sign in to see this page."
+        action={
+          <Button to={`/login?returnTo=${encodeURIComponent(returnTo)}`} leftIcon={<FiLogIn />}>
+            Sign in
+          </Button>
+        }
+      />
+    );
+  }
+
   return (
-    <div className={styles.stateCard} role="alert">
-      <span className={`${styles.stateIcon} ${styles.errorIcon}`}>
-        <FiAlertTriangle aria-hidden="true" />
-      </span>
-      <h2>
-        {forbidden
-          ? "Access denied"
-          : unauthorized
-            ? "Sign in required"
-            : notFound
-              ? "Order unavailable"
-              : "Unable to load"}
-      </h2>
-      <p>{error?.message ?? "The requested data could not be loaded."}</p>
-      {unauthorized ? (
-        <Link to={`/login?returnTo=${encodeURIComponent(returnTo)}`}>
-          <FiLogIn aria-hidden="true" /> Sign in
-        </Link>
-      ) : onRetry && !forbidden ? (
-        <button type="button" onClick={onRetry}>
-          <FiRefreshCw aria-hidden="true" /> Try again
-        </button>
-      ) : (
-        <Link to="/">Back to Marketplace</Link>
-      )}
-    </div>
+    <ErrorState
+      title={forbidden ? "Access denied" : notFound ? "Not found" : "Couldn't load this page"}
+      message={error?.message ?? "The requested data could not be loaded."}
+      onRetry={onRetry && !forbidden ? onRetry : undefined}
+    />
   );
 }

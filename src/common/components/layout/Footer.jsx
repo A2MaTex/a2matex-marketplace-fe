@@ -16,6 +16,7 @@ const COLUMNS = [
     links: [
       { label: "My products", to: "/my-products" },
       { label: "Orders", to: "/orders" },
+      { label: "Wallet", to: "/wallet" },
       { label: "Profile", to: "/profile" },
     ],
   },

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
   FiBox,
+  FiCreditCard,
   FiLogOut,
   FiMenu,
   FiPackage,
@@ -49,6 +50,7 @@ function accountMenuItems(user, signOut) {
     { label: "Profile", to: "/profile", icon: <FiUser /> },
     { label: "My products", to: "/my-products", icon: <FiPackage /> },
     { label: "Orders", to: "/orders", icon: <FiShoppingBag /> },
+    { label: "Wallet", to: "/wallet", icon: <FiCreditCard /> },
   ];
   const hubs = [];
   if (isPublisher(user)) {
@@ -91,9 +93,9 @@ function HeaderSearch({ onSubmitted, className }) {
 
 function BalanceChip({ user }) {
   return (
-    <Link to="/profile" className={styles.balance} title="Coin balance">
+    <Link to="/wallet" className={styles.balance} title="Balance · open your wallet">
       <span className={styles.balanceValue}>{formatBalance(user?.balance ?? 0)}</span>
-      <span className={styles.balanceUnit}>Coin</span>
+      <span className={styles.balanceUnit}>VND</span>
     </Link>
   );
 }

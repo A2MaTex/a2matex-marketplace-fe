@@ -21,6 +21,7 @@ import RequireAuth from "@/features/auth/components/RequireAuth";
 import MyProductsPage from "@/features/commerce/pages/MyProductsPage";
 import OrdersPage from "@/features/commerce/pages/OrdersPage";
 import OrderDetailPage from "@/features/commerce/pages/OrderDetailPage";
+import WalletPage from "@/features/commerce/pages/WalletPage";
 import RequireRole from "@/features/auth/components/RequireRole";
 import ROLE from "@/constants/roles";
 
@@ -84,6 +85,10 @@ const routes = [
           {
             path: "/orders/:orderId",
             element: <OrderDetailPage />,
+          },
+          {
+            path: "/wallet",
+            element: <WalletPage />,
           },
         ],
       },

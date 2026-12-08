@@ -19,6 +19,10 @@ export const THEMED_PATH_PREFIXES = [
   "/login",
   "/register",
   "/auth",
+  "/profile",
+  "/my-products",
+  "/orders",
+  "/wallet",
 ];
 
 export const isThemeReadyPath = (pathname = "/") =>

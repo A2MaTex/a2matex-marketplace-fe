@@ -10,7 +10,7 @@
       // Keep these lists in sync with src/common/theme/themeReadiness.js.
       (function () {
         var exact = ["/"];
-        var themed = ["/design-system", "/products", "/publishers", "/launcher", "/studio", "/terms", "/privacy", "/login", "/register", "/auth"];
+        var themed = ["/design-system", "/products", "/publishers", "/launcher", "/studio", "/terms", "/privacy", "/login", "/register", "/auth", "/profile", "/my-products", "/orders", "/wallet"];
         var path = window.location.pathname;
         var ready = exact.indexOf(path) !== -1 || themed.some(function (p) {
           return path === p || path.indexOf(p + "/") === 0;

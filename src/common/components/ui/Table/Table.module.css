@@ -1,4 +1,6 @@
 .wrapper {
+  /* Keeps the visually hidden caption inside the scroll box (it is absolutely positioned). */
+  position: relative;
   width: 100%;
   overflow-x: auto;
   border: 1px solid var(--color-border);

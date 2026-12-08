@@ -1,9 +1,7 @@
 import { Link, useParams } from "react-router-dom";
-import { FiArrowLeft } from "react-icons/fi";
-import {
-  CommerceError,
-  CommerceLoading,
-} from "../components/CommercePageState";
+import { Breadcrumbs, Card } from "@/common/components/ui";
+import AccountLayout from "@/features/profile/components/account/AccountLayout";
+import { CommerceError, CommerceLoading } from "../components/CommercePageState";
 import OrderStatusBadge from "../components/OrderStatusBadge";
 import ProductStatusBadge from "../components/ProductStatusBadge";
 import { useOrderDetail } from "../hooks/useOrderDetail";
@@ -11,21 +9,22 @@ import { formatCommerceDate } from "../model/date";
 import { formatVndAmount } from "../model/money";
 import styles from "../components/CommercePages.module.css";
 
-const offerTypeLabel = (type) =>
-  type === "ONE_TIME" ? "One-time access" : "Subscription";
+const offerTypeLabel = (type) => (type === "ONE_TIME" ? "One-time payment" : "Subscription");
 
 export default function OrderDetailPage() {
   const { orderId = "" } = useParams();
   const order = useOrderDetail(orderId);
+  const data = order.data;
+  const productName = data?.product?.name?.trim() || "Unavailable product";
 
   return (
-    <main className={styles.page}>
-      <div className={styles.container}>
-        <Link className={styles.backLink} to="/orders">
-          <FiArrowLeft aria-hidden="true" /> Back to order history
-        </Link>
+    <AccountLayout>
+      <Breadcrumbs
+        items={[{ label: "Orders", to: "/orders" }, { label: data ? productName : "Order" }]}
+      />
 
-        {order.loading ? <CommerceLoading label="Loading order detail" /> : null}
+      <div className={styles.detailBody}>
+        {order.loading ? <CommerceLoading label="Loading order" rows={2} /> : null}
         {!order.loading && order.error ? (
           <CommerceError
             error={order.error}
@@ -34,62 +33,71 @@ export default function OrderDetailPage() {
           />
         ) : null}
 
-        {!order.loading && !order.error && order.data ? (
-          <article className={styles.detailCard}>
-            <header className={styles.detailHero}>
+        {!order.loading && !order.error && data ? (
+          <>
+            <div className={styles.detailHeader}>
               <div>
-                <span className={styles.eyebrow}>Paid order</span>
-                <div className={styles.detailTitleRow}>
-                  <h1>{order.data.product.name?.trim() || "Unavailable product"}</h1>
-                  <ProductStatusBadge status={order.data.product.status} />
-                </div>
+                <h2 className={styles.sectionTitle}>{productName}</h2>
+                <p className={styles.sectionText}>
+                  Order <span className={styles.mono}>{data.id}</span>
+                </p>
               </div>
-              <OrderStatusBadge status={order.data.status} />
-            </header>
+              <div className={styles.badges}>
+                <ProductStatusBadge status={data.product.status} />
+                <OrderStatusBadge status={data.status} />
+              </div>
+            </div>
 
-            <div className={styles.detailSections}>
-              <section className={styles.detailSection}>
-                <h2>Transaction</h2>
+            <div className={styles.detailGrid}>
+              <Card title="Payment">
                 <dl className={styles.detailList}>
-                  <div className={styles.detailItem}>
-                    <dt>Paid at</dt><dd>{formatCommerceDate(order.data.createdAt, { withTime: true })}</dd>
+                  <div>
+                    <dt>Paid on</dt>
+                    <dd>{formatCommerceDate(data.createdAt, { withTime: true })}</dd>
                   </div>
-                  <div className={styles.detailItem}>
-                    <dt>Unit price</dt><dd>{formatVndAmount(order.data.unitPriceAmount)}</dd>
+                  <div>
+                    <dt>Unit price</dt>
+                    <dd className={styles.mono}>{formatVndAmount(data.unitPriceAmount)}</dd>
                   </div>
-                  <div className={styles.detailItem}>
-                    <dt>Total paid</dt><dd>{formatVndAmount(order.data.totalAmount)}</dd>
+                  <div className={styles.total}>
+                    <dt>Total paid</dt>
+                    <dd className={styles.mono}>{formatVndAmount(data.totalAmount)}</dd>
                   </div>
                 </dl>
-              </section>
+              </Card>
 
-              <section className={styles.detailSection}>
-                <h2>Access snapshot</h2>
+              <Card title="Plan at time of purchase">
                 <dl className={styles.detailList}>
-                  <div className={styles.detailItem}>
+                  <div>
                     <dt>Product</dt>
                     <dd>
-                      <Link className={styles.detailProductLink} to={`/products/${order.data.product.id}`}>
-                        {order.data.product.name?.trim() || "View product"}
+                      <Link className={styles.link} to={`/products/${data.product.id}`}>
+                        {productName}
                       </Link>
                     </dd>
                   </div>
-                  <div className={styles.detailItem}>
-                    <dt>Offer type</dt><dd>{offerTypeLabel(order.data.offerSnapshot.offerType)}</dd>
+                  <div>
+                    <dt>Plan</dt>
+                    <dd>{offerTypeLabel(data.offerSnapshot.offerType)}</dd>
                   </div>
-                  <div className={styles.detailItem}>
-                    <dt>Duration</dt>
-                    <dd>{order.data.offerSnapshot.offerType === "ONE_TIME" ? "Lifetime" : `${order.data.offerSnapshot.durationDays} days`}</dd>
+                  <div>
+                    <dt>Access period</dt>
+                    <dd>
+                      {data.offerSnapshot.offerType === "ONE_TIME"
+                        ? "Lifetime"
+                        : `${data.offerSnapshot.durationDays} days`}
+                    </dd>
                   </div>
-                  <div className={styles.detailItem}>
-                    <dt>Snapshot price</dt><dd>{formatVndAmount(order.data.offerSnapshot.priceAmount)}</dd>
+                  <div>
+                    <dt>Listed price</dt>
+                    <dd className={styles.mono}>{formatVndAmount(data.offerSnapshot.priceAmount)}</dd>
                   </div>
                 </dl>
-              </section>
+              </Card>
             </div>
-          </article>
+          </>
         ) : null}
       </div>
-    </main>
+    </AccountLayout>
   );
 }

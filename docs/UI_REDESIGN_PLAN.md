@@ -135,7 +135,16 @@ One PR per phase into FE `main`. Each phase is checked before its PR:
 - Shared long-text styles in `src/styles/prose.module.css`.
 - Found while testing (not caused by the redesign): the local backend returns 404 for `GET /entitlements/me` and `GET /orders/me`, so product pages show "Retry access check" when signed in.
 
-## 9. Risks and open questions
+## 9. Phase 3 notes (implemented, not yet checked against live data)
+
+- Account area: `features/profile/components/account/AccountLayout` (avatar, name, roles, balance + Top up) with tab links Profile / My products / Orders / Wallet. Routes kept; **new route `/wallet`** (signed-in only) on `GET /wallet-transactions`.
+- Profile: personal info, links, photo, password in cards; sticky save bar that tracks unsaved changes; publisher call-to-action rewritten (removed the inaccurate "85% payout / DRM Enclave / .exe" copy, fake "2FA: ACTIVE" and "VERIFIED" badges, and "Available Fuel … CR").
+- My products cards, Orders table (click a row for detail), Order detail cards; commerce badges/pagination/states now use the shared UI kit.
+- Avatar upload and publisher-activation modals moved to tokens; Publisher Terms HTML in the activation modal is now sanitized with DOMPurify.
+- Balance is labelled VND everywhere (header chip now opens `/wallet`).
+- Blocked: the local backend no longer starts on the latest `staging` code because 4 migrations are pending and `20261125100000_add_wallet_ledger` stops on a wallet mismatch for the local QA user `qa_ui_customer` (balance 0 vs history −83,000). The migration was rolled back cleanly; the local data needs a decision before the account pages can be checked with real data.
+
+## 10. Risks and open questions
 
 - **Merge conflicts:** the redesign touches almost every page; other FE branches (`feat/admin`, `feat/publisher-hub`, …) should be merged first or frozen per phase.
 - **Docs impact:** SRS III.2 wireframes (43 screens) and Report 5 test cases describing screens will be outdated after each phase — schedule an update after Phase 5.
