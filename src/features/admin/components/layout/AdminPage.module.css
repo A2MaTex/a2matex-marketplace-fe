@@ -5,6 +5,13 @@
   font-family: var(--font-sans);
 }
 
+/* Plain text links (buttons and nav links carry their own class). */
+.page a:not([class]) {
+  color: var(--color-link);
+  font-weight: 600;
+  text-underline-offset: 2px;
+}
+
 .inner {
   display: flex;
   flex-direction: column;

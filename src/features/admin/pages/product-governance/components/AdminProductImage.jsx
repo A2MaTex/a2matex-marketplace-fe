@@ -4,7 +4,8 @@ import {
   buildMarketplaceImageUrl,
   selectMarketplaceMedia,
 } from "@/features/marketplace/utils/marketplaceMedia";
-import styles from "../page/AdminProductGovernance.module.css";
+import frame from "../../../components/layout/AdminPage.module.css";
+import styles from "../page/ProductGovernance.module.css";
 
 export default function AdminProductImage({ product, size = "small" }) {
   const [failed, setFailed] = useState(false);
@@ -21,9 +22,13 @@ export default function AdminProductImage({ product, size = "small" }) {
   }, [imageUrl]);
 
   return (
-    <span className={styles.productIcon} aria-hidden="true">
+    <span
+      className={`${frame.entityIcon} ${size === "medium" ? styles.iconLarge : ""}`}
+      aria-hidden="true"
+    >
       {imageUrl && !failed ? (
         <img
+          className={styles.iconImage}
           src={imageUrl}
           alt=""
           loading="lazy"
