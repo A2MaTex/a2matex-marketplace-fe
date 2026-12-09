@@ -1,12 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useBlocker } from "react-router-dom";
+import { FiRefreshCw, FiSettings } from "react-icons/fi";
 import {
-  FiAlertTriangle,
-  FiCheckCircle,
-  FiRefreshCw,
-  FiSettings,
-  FiShield,
-} from "react-icons/fi";
+  Alert,
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  PageHeader,
+  Skeleton,
+  useToast,
+} from "@/common/components/ui";
 import { adminSystemSettingApi } from "../api/adminSystemSettingApi";
 import SepayBankAccountCard from "../components/SepayBankAccountCard";
 import SystemSettingCard from "../components/SystemSettingCard";
@@ -22,6 +26,7 @@ import {
   validateSystemSettingDraft,
 } from "../model/systemSettingForm";
 import { settingGroup } from "../model/systemSettingPresentation";
+import frame from "../../../components/layout/AdminPage.module.css";
 import styles from "./AdminSystemSettingsPage.module.css";
 
 const mergeServerSettings = (items, currentDrafts) => {
@@ -43,9 +48,7 @@ const mergeServerSettings = (items, currentDrafts) => {
 };
 
 const formatRefreshTime = (date) =>
-  date
-    ? new Intl.DateTimeFormat("en-GB", { timeStyle: "medium" }).format(date)
-    : "Not refreshed";
+  date ? new Intl.DateTimeFormat("en-GB", { timeStyle: "short" }).format(date) : null;
 
 export default function AdminSystemSettingsPage() {
   const settings = useAdminSystemSettings();
@@ -53,13 +56,14 @@ export default function AdminSystemSettingsPage() {
   const [saveAction, setSaveAction] = useState(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(null);
-  const [toast, setToast] = useState(null);
+  const [syncedItems, setSyncedItems] = useState(null);
+  const toast = useToast();
 
-  useEffect(() => {
-    queueMicrotask(() =>
-      setDrafts((current) => mergeServerSettings(settings.items, current)),
-    );
-  }, [settings.items]);
+  // Fold fresh server values into the drafts, keeping edits the admin has not saved.
+  if (syncedItems !== settings.items) {
+    setSyncedItems(settings.items);
+    setDrafts((current) => mergeServerSettings(settings.items, current));
+  }
 
   const hasDirtyDraft = useMemo(
     () => Object.values(drafts).some(isSystemSettingDraftDirty),
@@ -83,12 +87,6 @@ export default function AdminSystemSettingsPage() {
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [hasDirtyDraft]);
-
-  useEffect(() => {
-    if (!toast) return undefined;
-    const timer = window.setTimeout(() => setToast(null), 4000);
-    return () => window.clearTimeout(timer);
-  }, [toast]);
 
   const grouped = useMemo(
     () => ({
@@ -194,13 +192,7 @@ export default function AdminSystemSettingsPage() {
         });
       }
       setSaveAction(null);
-      setToast({
-        type: "success",
-        message:
-          saveAction.kind === "sepay-group"
-            ? "Bank account settings saved. The registry has been refreshed."
-            : "Setting saved. The registry has been refreshed.",
-      });
+      toast.success(saveAction.kind === "sepay-group" ? "Bank account saved" : "Setting saved");
       settings.refetch();
     } catch (error) {
       const normalized = toSystemSettingError(error);
@@ -208,7 +200,7 @@ export default function AdminSystemSettingsPage() {
         ...normalized,
         message:
           saveAction.kind === "sepay-group"
-            ? `${normalized.message} Earlier bank fields may already have been saved because the backend updates each value independently.`
+            ? `${normalized.message} Some fields may already be saved; the page has been refreshed.`
             : normalized.message,
       });
       if (normalized.field) {
@@ -236,173 +228,93 @@ export default function AdminSystemSettingsPage() {
     }
   };
 
-  const copyActor = async (actorId) => {
-    try {
-      await navigator.clipboard.writeText(actorId);
-      setToast({ type: "success", message: "Actor UUID copied." });
-    } catch {
-      setToast({ type: "error", message: "Unable to copy the actor UUID." });
-    }
-  };
-
   const renderCard = (setting) => (
     <SystemSettingCard
       key={setting.key}
       setting={setting}
       draft={drafts[setting.key]}
       validation={validationFor(setting)}
-      busy={
-        saving &&
-        saveAction?.kind === "single" &&
-        saveAction.setting.key === setting.key
-      }
+      busy={saving && saveAction?.kind === "single" && saveAction.setting.key === setting.key}
       onChange={(field, value) => updateDraft(setting.key, field, value)}
       onDiscard={() => discardDraft(setting)}
       onSave={() => requestSave(setting)}
-      onCopyActor={copyActor}
     />
   );
 
   const sepayValidations = Object.fromEntries(
     grouped.sepay.map((setting) => [setting.key, validationFor(setting)]),
   );
+  const refreshed = formatRefreshTime(settings.refreshedAt);
 
   return (
-    <div className={styles.page}>
-      <header className={styles.pageHeader}>
-        <div>
-          <span className={styles.eyebrow}>Content &amp; Configuration</span>
-          <h1>System Settings</h1>
-          <p>
-            Manage registered platform values using the schema published by the
-            backend.
-          </p>
-        </div>
-        <div className={styles.headerActions}>
-          <span className={styles.refreshMeta}>
-            Last refresh: {formatRefreshTime(settings.refreshedAt)}
-          </span>
-          <button
-            type="button"
-            className={styles.secondaryButton}
-            onClick={settings.refetch}
-            disabled={settings.loading || settings.refreshing}
-          >
-            <FiRefreshCw
-              className={settings.refreshing ? styles.spinning : ""}
-            />
-            {settings.refreshing ? "Refreshing…" : "Refresh"}
-          </button>
-        </div>
-      </header>
-
-      {settings.error && settings.items.length > 0 ? (
-        <div className={styles.inlineError} role="alert">
-          <FiAlertTriangle />
-          <span>{settings.error.message}</span>
-        </div>
-      ) : null}
-
-      {settings.loading ? (
-        <div className={styles.loadingState} aria-busy="true">
-          {Array.from({ length: 4 }, (_, index) => (
-            <div key={index} className={styles.skeletonCard} />
-          ))}
-        </div>
-      ) : settings.error && settings.items.length === 0 ? (
-        <div className={styles.statePanel} role="alert">
-          <span className={styles.stateIcon}>
-            {settings.error.status === 403 ? <FiShield /> : <FiAlertTriangle />}
-          </span>
-          <h2>
-            {settings.error.status === 403
-              ? "Administrator permission required"
-              : "Unable to load system settings"}
-          </h2>
-          <p>{settings.error.message}</p>
-          {settings.error.retryable ? (
-            <button
-              type="button"
-              className={styles.secondaryButton}
+    <div className={frame.page}>
+      <div className={frame.inner}>
+        <PageHeader
+          title="System settings"
+          description="Platform-wide values: the marketplace fee and the bank account customers top up to."
+          meta={refreshed ? <span className={frame.sub}>Loaded at {refreshed}</span> : null}
+          actions={
+            <Button
+              variant="secondary"
+              leftIcon={<FiRefreshCw />}
               onClick={settings.refetch}
+              loading={settings.refreshing}
+              disabled={settings.loading}
             >
-              Try again
-            </button>
-          ) : null}
-        </div>
-      ) : settings.items.length === 0 ? (
-        <div className={styles.statePanel}>
-          <span className={styles.stateIcon}>
-            <FiSettings />
-          </span>
-          <h2>No registered settings</h2>
-          <p>The backend registry did not publish any settings.</p>
-        </div>
-      ) : (
-        <>
-          {grouped.commerce.length ? (
-            <section className={styles.settingsSection}>
-              <div className={styles.sectionHeader}>
-                <div>
-                  <span className={styles.eyebrow}>Commission Rate</span>
-                  <h2>Marketplace commission</h2>
-                </div>
-              </div>
-              <div className={styles.cardGrid}>
-                {grouped.commerce.map(renderCard)}
-              </div>
-            </section>
-          ) : null}
+              Refresh
+            </Button>
+          }
+        />
 
-          {grouped.sepay.length ? (
-            <section className={styles.settingsSection}>
-              <div className={styles.sectionHeader}>
-                <div>
-                  <span className={styles.eyebrow}>Top-up bank transfer</span>
-                  <h2>Sepay receiving account</h2>
-                </div>
-                <span
-                  className={`${styles.configurationStatus} ${styles[`status${sepayStatus}`]}`}
-                >
-                  {sepayStatus === "CONFIGURED" ? (
-                    <FiCheckCircle />
-                  ) : (
-                    <FiAlertTriangle />
-                  )}
-                  {sepayStatus === "CONFIGURED"
-                    ? "Configured"
-                    : sepayStatus === "INCOMPLETE"
-                      ? "Incomplete"
-                      : "Unknown"}
-                </span>
-              </div>
-              <SepayBankAccountCard
-                settings={grouped.sepay}
-                drafts={drafts}
-                validations={sepayValidations}
-                busy={saving && saveAction?.kind === "sepay-group"}
-                onChange={updateDraft}
-                onDiscard={() => grouped.sepay.forEach(discardDraft)}
-                onSave={requestSepaySave}
-              />
-            </section>
-          ) : null}
+        {settings.error && settings.items.length > 0 ? <Alert tone="danger">{settings.error.message}</Alert> : null}
 
-          {grouped.other.length ? (
-            <section className={styles.settingsSection}>
-              <div className={styles.sectionHeader}>
-                <div>
-                  <span className={styles.eyebrow}>Registry</span>
-                  <h2>Other settings</h2>
-                </div>
-              </div>
-              <div className={styles.cardGrid}>
-                {grouped.other.map(renderCard)}
-              </div>
-            </section>
-          ) : null}
-        </>
-      )}
+        {settings.loading ? (
+          <div className={styles.grid}>
+            <Skeleton height={220} />
+            <Skeleton height={220} />
+          </div>
+        ) : settings.error && settings.items.length === 0 ? (
+          <ErrorState
+            title={settings.error.status === 403 ? "Permission required" : "Unable to load settings"}
+            message={settings.error.message}
+            onRetry={settings.error.retryable ? settings.refetch : undefined}
+          />
+        ) : settings.items.length === 0 ? (
+          <EmptyState icon={<FiSettings />} title="No settings" description="The server has not published any settings." />
+        ) : (
+          <>
+            {grouped.commerce.length ? (
+              <section className={styles.section}>
+                <h2 className={frame.sectionTitle}>Marketplace</h2>
+                <div className={styles.grid}>{grouped.commerce.map(renderCard)}</div>
+              </section>
+            ) : null}
+
+            {grouped.sepay.length ? (
+              <section className={styles.section}>
+                <h2 className={frame.sectionTitle}>Top-ups</h2>
+                <SepayBankAccountCard
+                  settings={grouped.sepay}
+                  drafts={drafts}
+                  validations={sepayValidations}
+                  status={sepayStatus}
+                  busy={saving && saveAction?.kind === "sepay-group"}
+                  onChange={updateDraft}
+                  onDiscard={() => grouped.sepay.forEach(discardDraft)}
+                  onSave={requestSepaySave}
+                />
+              </section>
+            ) : null}
+
+            {grouped.other.length ? (
+              <section className={styles.section}>
+                <h2 className={frame.sectionTitle}>Other</h2>
+                <div className={styles.grid}>{grouped.other.map(renderCard)}</div>
+              </section>
+            ) : null}
+          </>
+        )}
+      </div>
 
       {saveAction ? (
         <SaveSystemSettingDialog
@@ -414,71 +326,16 @@ export default function AdminSystemSettingsPage() {
         />
       ) : null}
 
-      {navigationBlocker.state === "blocked" ? (
-        <UnsavedChangesDialog
-          onStay={navigationBlocker.reset}
-          onLeave={navigationBlocker.proceed}
-        />
-      ) : null}
-
-      {toast ? (
-        <div
-          className={`${styles.toast} ${toast.type === "error" ? styles.errorToast : ""}`}
-          role="status"
-        >
-          {toast.message}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
-function UnsavedChangesDialog({ onStay, onLeave }) {
-  const stayRef = useRef(null);
-
-  useEffect(() => {
-    stayRef.current?.focus();
-    const onKeyDown = (event) => {
-      if (event.key === "Escape") onStay();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onStay]);
-
-  return (
-    <div className={styles.overlay}>
-      <section
-        className={styles.leaveDialog}
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="leave-settings-title"
-      >
-        <span className={styles.leaveIcon}>
-          <FiAlertTriangle />
-        </span>
-        <h2 id="leave-settings-title">Discard unsaved setting changes?</h2>
-        <p>
-          Leaving this page will discard every setting draft that has not been
-          saved.
-        </p>
-        <div>
-          <button
-            ref={stayRef}
-            type="button"
-            className={styles.secondaryButton}
-            onClick={onStay}
-          >
-            Stay on page
-          </button>
-          <button
-            type="button"
-            className={styles.leaveButton}
-            onClick={onLeave}
-          >
-            Leave without saving
-          </button>
-        </div>
-      </section>
+      <ConfirmDialog
+        open={navigationBlocker.state === "blocked"}
+        onClose={() => navigationBlocker.reset?.()}
+        onConfirm={() => navigationBlocker.proceed?.()}
+        tone="danger"
+        title="Leave without saving?"
+        description="Your unsaved changes on this page will be lost."
+        confirmLabel="Leave"
+        cancelLabel="Stay"
+      />
     </div>
   );
 }
