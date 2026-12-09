@@ -1,422 +1,288 @@
-import { useState, useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { FiFileText, FiPlus, FiUpload } from "react-icons/fi";
 import {
-  MdSearch,
-  MdAdd,
-  MdCheckCircle,
-  MdAccessTime,
-  MdHistory,
-  MdOutlineArticle,
-  MdCalendarToday,
-  MdPublish,
-  MdGavel,
-} from "react-icons/md";
-import { BsTagFill } from "react-icons/bs";
-import { HiOutlineDocumentText } from "react-icons/hi";
+  Badge,
+  Button,
+  Card,
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  PageHeader,
+  SearchInput,
+  Select,
+  Skeleton,
+  StatusBadge,
+  Tabs,
+  useToast,
+} from "@/common/components/ui";
+import { formatCommerceDate } from "@/features/commerce/model/date";
 import { termApi } from "@/features/term/termApi";
 import TERM_TYPE from "@/constants/term";
 import TERM_STATUS from "@/constants/termStatus";
-import styles from "./TermsPage.module.css";
 import CreateTermModal from "../components/CreateTermModal";
+import { TERM_TYPE_OPTIONS } from "../components/termTypeOptions";
+import frame from "../../../components/layout/AdminPage.module.css";
+import styles from "./TermsPage.module.css";
 
-// ─── Helpers ──────────────────────────────────────────────
-const TYPE_TABS = [
-  { key: TERM_TYPE.PUBLISHER_TERMS, label: "Publisher" },
-  { key: TERM_TYPE.CUSTOMER_TERMS, label: "Customer" },
-  { key: TERM_TYPE.PRIVACY_POLICY, label: "Privacy" },
+const TYPE_TABS = TERM_TYPE_OPTIONS.map((option) => ({ id: option.value, label: option.label }));
+
+const STATUS_OPTIONS = [
+  { value: "", label: "Any status" },
+  { value: TERM_STATUS.ACTIVE, label: "Published" },
+  { value: TERM_STATUS.DRAFT, label: "Draft" },
+  { value: TERM_STATUS.ARCHIVED, label: "Archived" },
 ];
 
-const STATUS_OPTS = ["All Status", TERM_STATUS.ACTIVE, TERM_STATUS.DRAFT, TERM_STATUS.ARCHIVED];
+const STATUS_LABEL = { ACTIVE: "Published", DRAFT: "Draft", ARCHIVED: "Archived" };
 
-function formatDate(iso) {
-  if (!iso) return "—";
-  return new Date(iso).toLocaleString("vi-VN", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit"
-  });
-}
+const when = (value) => (value ? formatCommerceDate(value, { withTime: true }) : "—");
 
-function truncateId(id) {
-  if (!id) return "—";
-  return id.slice(0, 8) + "…" + id.slice(-4);
-}
+const readItems = (res) => res?.data?.data?.items ?? res?.data?.items ?? [];
+const readDetail = (res) => res?.data?.data ?? res?.data ?? {};
 
-function StatusBadge({ status }) {
-  if (status === TERM_STATUS.ACTIVE)
-    return <span className={styles.badgeActive}><MdCheckCircle size={11} /> ACTIVE</span>;
-  if (status === TERM_STATUS.DRAFT)
-    return <span className={styles.badgeDraft}><MdAccessTime size={11} /> DRAFT</span>;
-  return <span className={styles.badgeArchived}><MdHistory size={11} /> ARCHIVED</span>;
-}
-
-// ─── Main ─────────────────────────────────────────────────
+/** Admin: draft and publish the publisher terms, customer terms and privacy policy. */
 export default function TermsPage() {
+  const toast = useToast();
   const [terms, setTerms] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [selectedId, setSelectedId] = useState(null);
-  // cache: termId -> full detail object (includes content)
-  const [detailCache, setDetailCache] = useState({});
-  const [detailLoading, setDetailLoading] = useState(false);
+  const [listState, setListState] = useState({ loading: true, error: false });
+  const [reloadKey, setReloadKey] = useState(0);
+  const [details, setDetails] = useState({}); // id -> detail, or { failed: true }
   const [activeType, setActiveType] = useState(TERM_TYPE.PUBLISHER_TERMS);
-  const [statusFilter, setStatusFilter] = useState("All Status");
+  const [statusFilter, setStatusFilter] = useState("");
   const [search, setSearch] = useState("");
-  const [activating, setActivating] = useState(false);
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [toast, setToast] = useState(null);
-
-  // ── Fetch list ───────────────────────────────────────────
-  const fetchTerms = async () => {
-    try {
-      const res = await termApi.getAllTerms();
-      const items = res?.data?.data?.items ?? res?.data?.items ?? [];
-      setTerms(items);
-      return items;
-    } catch (err) {
-      console.error(err);
-      return [];
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [pickedId, setPickedId] = useState(null);
+  const [creating, setCreating] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [publishing, setPublishing] = useState(false);
 
   useEffect(() => {
-    fetchTerms().then((items) => {
-      // default select first item of active tab
-      const first = items.find((t) => t.type === TERM_TYPE.PUBLISHER_TERMS);
-      if (first) setSelectedId(first.id);
-    });
-  }, []);
-
-  // ── Fetch detail when selection changes ──────────────────
-  useEffect(() => {
-    if (!selectedId) return;
-    // already cached — no refetch needed
-    if (detailCache[selectedId]) return;
-
-    let cancelled = false;
-    setDetailLoading(true);
+    let active = true;
     termApi
-      .getTerm(selectedId)
-      .then((res) => {
-        if (cancelled) return;
-        const detail = res?.data?.data ?? res?.data ?? {};
-        setDetailCache((prev) => ({ ...prev, [selectedId]: detail }));
-      })
-      .catch((err) => console.error(err))
-      .finally(() => {
-        if (!cancelled) setDetailLoading(false);
-      });
-
+      .getAllTerms()
+      .then((res) => active && (setTerms(readItems(res)), setListState({ loading: false, error: false })))
+      .catch(() => active && setListState({ loading: false, error: true }));
     return () => {
-      cancelled = true;
+      active = false;
     };
-  }, [selectedId]);
+  }, [reloadKey]);
 
-  // ── Filtered list ────────────────────────────────────────
   const filtered = useMemo(() => {
-    return terms.filter((t) => {
-      if (t.type !== activeType) return false;
-      if (statusFilter !== "All Status" && t.status !== statusFilter) return false;
-      if (search) {
-        const q = search.toLowerCase();
-        if (
-          !t.title?.toLowerCase().includes(q) &&
-          !t.version?.toLowerCase().includes(q)
-        )
-          return false;
-      }
-      return true;
-    });
+    const query = search.trim().toLowerCase();
+    return terms.filter(
+      (term) =>
+        term.type === activeType &&
+        (!statusFilter || term.status === statusFilter) &&
+        (!query || term.title?.toLowerCase().includes(query) || term.version?.toLowerCase().includes(query)),
+    );
   }, [terms, activeType, statusFilter, search]);
 
-  // Auto-select first when tab changes
+  // Keep the picked document if it is still in the list, otherwise show the first one.
+  const selectedId = filtered.some((term) => term.id === pickedId) ? pickedId : (filtered[0]?.id ?? null);
+  const detail = selectedId ? details[selectedId] : undefined;
+
   useEffect(() => {
-    const first = filtered[0];
-    setSelectedId(first?.id ?? null);
-  }, [activeType]);
+    if (!selectedId || details[selectedId]) return undefined;
+    let active = true;
+    termApi
+      .getTerm(selectedId)
+      .then((res) => active && setDetails((current) => ({ ...current, [selectedId]: readDetail(res) })))
+      .catch(() => active && setDetails((current) => ({ ...current, [selectedId]: { failed: true } })));
+    return () => {
+      active = false;
+    };
+  }, [selectedId, details]);
 
-  // Merge list item with cached detail (detail has content, list doesn't)
-  const selectedBase = terms.find((t) => t.id === selectedId);
-  const selected = selectedId
-    ? { ...selectedBase, ...(detailCache[selectedId] ?? {}) }
-    : null;
+  const base = terms.find((term) => term.id === selectedId);
+  const selected = base ? { ...base, ...(detail?.failed ? {} : detail) } : null;
+  const current = terms.find((term) => term.type === activeType && term.status === TERM_STATUS.ACTIVE);
 
-  // ── Activate ─────────────────────────────────────────────
-  const handleActivate = async () => {
-    if (!selected || activating) return;
-    setActivating(true);
+  const publish = async () => {
+    if (!selected) return;
+    setPublishing(true);
     try {
       await termApi.changeTermStatus(selected.id, TERM_STATUS.ACTIVE);
-      // update list statuses
-      setTerms((prev) =>
-        prev.map((t) =>
-          t.type === selected.type
-            ? t.id === selected.id
-              ? { ...t, status: TERM_STATUS.ACTIVE, publishedAt: new Date().toISOString() }
-              : t.status === TERM_STATUS.ACTIVE
-              ? { ...t, status: TERM_STATUS.ARCHIVED }
-              : t
-            : t,
-        ),
+      const now = new Date().toISOString();
+      setTerms((list) =>
+        list.map((term) => {
+          if (term.type !== selected.type) return term;
+          if (term.id === selected.id) return { ...term, status: TERM_STATUS.ACTIVE, publishedAt: now };
+          return term.status === TERM_STATUS.ACTIVE ? { ...term, status: TERM_STATUS.ARCHIVED } : term;
+        }),
       );
-      // invalidate cache so detail re-fetches fresh data
-      setDetailCache((prev) => {
-        const next = { ...prev };
+      setDetails((cache) => {
+        const next = { ...cache };
         delete next[selected.id];
         return next;
       });
-      showToastMsg("success", `"${selected.title}" is now active.`);
-    } catch (err) {
-      showToastMsg("error", "Failed to activate term.");
+      setConfirming(false);
+      toast.success("Published", `${selected.title} ${selected.version} is now in effect.`);
+    } catch {
+      toast.error("Couldn't publish", "Try again.");
     } finally {
-      setActivating(false);
+      setPublishing(false);
     }
   };
 
-  // ── Create ───────────────────────────────────────────────
-  const handleCreated = (newTerm) => {
-    setTerms((prev) => [newTerm, ...prev]);
-    // pre-populate cache since we already have full data from the create response
-    setDetailCache((prev) => ({ ...prev, [newTerm.id]: newTerm }));
-    setSelectedId(newTerm.id);
-    setActiveType(newTerm.type);
-    showToastMsg("success", `"${newTerm.title}" saved as draft.`);
+  const handleCreated = (term) => {
+    setTerms((list) => [term, ...list]);
+    setDetails((cache) => ({ ...cache, [term.id]: term }));
+    setActiveType(term.type);
+    setStatusFilter("");
+    setSearch("");
+    setPickedId(term.id);
+    setCreating(false);
+    toast.success("Draft saved", `${term.title} ${term.version}`);
   };
-
-  const showToastMsg = (type, msg) => {
-    setToast({ type, msg });
-    setTimeout(() => setToast(null), 3500);
-  };
-
-  // ── Render ───────────────────────────────────────────────
-  if (loading) {
-    return (
-      <div className={styles.page}>
-        <div className={styles.loadingState}>
-          <MdOutlineArticle size={28} />
-          <p>Loading terms…</p>
-        </div>
-      </div>
-    );
-  }
 
   return (
-    <div className={styles.page}>
-      {/* ── Page Header ── */}
-      <div className={styles.pageHeader}>
-        <div className={styles.pageHeaderLeft}>
-          <h1>Terms &amp; Policy Management</h1>
-        </div>
-        <button className={styles.btnPrimary} onClick={() => setShowCreateModal(true)}>
-          <MdAdd size={15} />
-          Draft New Version
-        </button>
-      </div>
-
-      {/* ── Body: two columns ── */}
-      <div className={styles.body}>
-        {/* ── Left: list ── */}
-        <div className={styles.listCol}>
-          {/* Type tabs */}
-          <div className={styles.typeTabs}>
-            {TYPE_TABS.map((tab) => (
-              <button
-                key={tab.key}
-                className={`${styles.typeTab} ${activeType === tab.key ? styles.typeTabActive : ""}`}
-                onClick={() => setActiveType(tab.key)}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Search + status filter */}
-          <div className={styles.listToolbar}>
-            <div className={styles.searchBox}>
-              <MdSearch className={styles.searchIcon} />
-              <input
-                type="text"
-                placeholder="Search version, title…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-            <select
-              className={styles.statusSelect}
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-            >
-              {STATUS_OPTS.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Term cards */}
-          <div className={styles.termList}>
-            {filtered.length === 0 ? (
-              <div className={styles.emptyList}>No terms found.</div>
-            ) : (
-              filtered.map((t) => (
-                <div
-                  key={t.id}
-                  className={`${styles.termCard} ${selectedId === t.id ? styles.termCardActive : ""}`}
-                  onClick={() => setSelectedId(t.id)}
-                >
-                  <div className={styles.termCardTop}>
-                    <span className={styles.termCardType}>{t.type}</span>
-                    <StatusBadge status={t.status} />
-                  </div>
-                  <div className={styles.termCardTitle}>{t.title}</div>
-                  <div className={styles.termCardMeta}>
-                    <span className={styles.versionTag}>
-                      <BsTagFill size={9} />
-                      {t.version}
-                    </span>
-                    <span className={styles.termCardId}>ID: {truncateId(t.id)}</span>
-                  </div>
-                  <div className={styles.termCardFooter}>
-                    <MdAccessTime size={11} />
-                    {t.status === TERM_STATUS.ACTIVE
-                      ? `Published: ${formatDate(t.publishedAt)}`
-                      : `Updated: ${formatDate(t.updatedAt)}`}
-                    {t.status === TERM_STATUS.DRAFT && (
-                      <span className={styles.readyLabel}>Ready for activation</span>
-                    )}
-                    {t.status === TERM_STATUS.ACTIVE && (
-                      <span className={styles.activeNode}>Current</span>
-                    )}
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-
-        {/* ── Right: detail ── */}
-        <div className={styles.detailCol}>
-          {!selectedBase ? (
-            <div className={styles.emptyDetail}>
-              <HiOutlineDocumentText size={40} />
-              <p>Select a term to view details</p>
-            </div>
-          ) : (
-            <TermDetail
-              term={selected}
-              detailLoading={detailLoading}
-              onActivate={handleActivate}
-              activating={activating}
-            />
-          )}
-        </div>
-      </div>
-
-      {/* ── Create Modal ── */}
-      {showCreateModal && (
-        <CreateTermModal
-          onClose={() => setShowCreateModal(false)}
-          onCreated={handleCreated}
+    <div className={frame.page}>
+      <div className={frame.inner}>
+        <PageHeader
+          title="Terms & policy"
+          description="Each document has one published version. Publishing a draft archives the version before it."
+          actions={
+            <Button leftIcon={<FiPlus />} onClick={() => setCreating(true)}>
+              New draft
+            </Button>
+          }
         />
-      )}
 
-      {/* ── Toast ── */}
-      {toast && (
-        <div className={`${styles.toast} ${styles[toast.type]}`}>
-          {toast.type === "success" ? <MdCheckCircle size={15} /> : null}
-          {toast.msg}
-        </div>
-      )}
-    </div>
-  );
-}
+        <Tabs
+          id="term-type"
+          label="Document"
+          value={activeType}
+          onChange={setActiveType}
+          items={TYPE_TABS.map((tab) => ({
+            ...tab,
+            count: terms.filter((term) => term.type === tab.id).length,
+          }))}
+        />
 
-// ─── Detail panel ─────────────────────────────────────────
-function TermDetail({ term, detailLoading, onActivate, activating }) {
-  const isActive = term.status === TERM_STATUS.ACTIVE;
-
-  return (
-    <div className={styles.detail}>
-      {/* Header */}
-      <div className={styles.detailHeader}>
-        <div className={styles.detailHeaderLeft}>
-          <span className={styles.detailTypeBadge}>{term.type}</span>
-        </div>
-        {isActive ? (
-          <span className={styles.currentlyActive}>
-            <MdCheckCircle size={14} /> CURRENTLY ACTIVE
-          </span>
-        ) : (
-          <button
-            className={styles.btnActivate}
-            onClick={onActivate}
-            disabled={activating}
-          >
-            <MdPublish size={14} />
-            {activating ? "Activating…" : "ACTIVATE"}
-          </button>
-        )}
-      </div>
-
-      {/* Title + version */}
-      <div className={styles.detailTitleRow}>
-        <h2 className={styles.detailTitle}>{term.title}</h2>
-        <span className={styles.detailVersion}>{term.version}</span>
-      </div>
-
-      {/* Timestamps */}
-      <div className={styles.detailMeta}>
-        <div className={styles.detailMetaItem}>
-          <span className={styles.detailMetaLabel}>
-            <MdCalendarToday size={11} /> CREATED TIMESTAMP
-          </span>
-          <span className={styles.detailMetaValue}>{formatDate(term.createdAt)}</span>
-        </div>
-        <div className={styles.detailMetaItem}>
-          <span className={styles.detailMetaLabel}>
-            <MdPublish size={11} /> PUBLISHED TIMESTAMP
-          </span>
-          <span
-            className={`${styles.detailMetaValue} ${term.publishedAt ? styles.highlight : ""}`}
-          >
-            {formatDate(term.publishedAt)}
-          </span>
-        </div>
-        <div className={styles.detailMetaItem}>
-          <span className={styles.detailMetaLabel}>
-            <MdGavel size={11} /> LAST ENFORCED AUDIT
-          </span>
-          <span
-            className={`${styles.detailMetaValue} ${term.publishedAt ? styles.highlight : ""}`}
-          >
-            {formatDate(term.publishedAt)}
-          </span>
-        </div>
-      </div>
-
-      {/* Content */}
-      <div className={styles.detailContent}>
-        {detailLoading ? (
-          <div className={styles.contentLoading}>
-            <div className={styles.skeletonLine} style={{ width: "60%" }} />
-            <div className={styles.skeletonLine} style={{ width: "90%" }} />
-            <div className={styles.skeletonLine} style={{ width: "80%" }} />
-            <div className={styles.skeletonLine} style={{ width: "70%", marginTop: 16 }} />
-            <div className={styles.skeletonLine} style={{ width: "95%" }} />
-            <div className={styles.skeletonLine} style={{ width: "85%" }} />
-          </div>
-        ) : term.content ? (
-          <div
-            className={styles.richContent}
-            dangerouslySetInnerHTML={{ __html: term.content }}
+        {listState.error ? (
+          <ErrorState
+            title="Unable to load documents"
+            message="The list of terms could not be loaded."
+            onRetry={() => {
+              setListState({ loading: true, error: false });
+              setReloadKey((key) => key + 1);
+            }}
           />
         ) : (
-          <div className={styles.noContent}>No content available.</div>
+          <div className={styles.layout}>
+            <Card padding="none" className={styles.listCard}>
+              <div className={styles.listTools}>
+                <SearchInput
+                  label="Search versions"
+                  placeholder="Title or version"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                />
+                <Select
+                  aria-label="Status"
+                  value={statusFilter}
+                  options={STATUS_OPTIONS}
+                  onChange={(event) => setStatusFilter(event.target.value)}
+                />
+              </div>
+              {listState.loading ? (
+                <div className={styles.listBody}>
+                  <Skeleton height={64} />
+                  <Skeleton height={64} />
+                </div>
+              ) : filtered.length === 0 ? (
+                <EmptyState compact title="No versions" description="Nothing matches, or no draft exists yet." />
+              ) : (
+                <ul className={styles.list}>
+                  {filtered.map((term) => (
+                    <li key={term.id}>
+                      <button
+                        type="button"
+                        className={`${styles.item} ${term.id === selectedId ? styles.itemActive : ""}`}
+                        aria-current={term.id === selectedId ? "true" : undefined}
+                        onClick={() => setPickedId(term.id)}
+                      >
+                        <span className={styles.itemTop}>
+                          <strong>{term.version}</strong>
+                          <StatusBadge status={term.status} label={STATUS_LABEL[term.status]} />
+                        </span>
+                        <span className={styles.itemTitle}>{term.title}</span>
+                        <span className={frame.sub}>
+                          {term.status === TERM_STATUS.ACTIVE
+                            ? `Published ${when(term.publishedAt)}`
+                            : `Updated ${when(term.updatedAt)}`}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
+
+            <Card padding="none" className={styles.docCard}>
+              {!selected ? (
+                <EmptyState
+                  icon={<FiFileText />}
+                  title="No document selected"
+                  description="Pick a version on the left, or write a new draft."
+                />
+              ) : (
+                <>
+                  <div className={styles.docHead}>
+                    <div className={frame.stack}>
+                      <span className={frame.badges}>
+                        <StatusBadge status={selected.status} label={STATUS_LABEL[selected.status]} />
+                        <Badge tone="neutral">{selected.version}</Badge>
+                      </span>
+                      <h2 className={styles.docTitle}>{selected.title}</h2>
+                      <span className={frame.sub}>
+                        Created {when(selected.createdAt)}
+                        {selected.publishedAt ? ` · Published ${when(selected.publishedAt)}` : ""}
+                      </span>
+                    </div>
+                    {selected.status !== TERM_STATUS.ACTIVE ? (
+                      <Button leftIcon={<FiUpload />} onClick={() => setConfirming(true)}>
+                        Publish
+                      </Button>
+                    ) : null}
+                  </div>
+                  <div className={styles.docBody}>
+                    {detail === undefined ? (
+                      <div className={frame.stack}>
+                        <Skeleton height={16} width="60%" />
+                        <Skeleton height={16} width="90%" />
+                        <Skeleton height={16} width="80%" />
+                      </div>
+                    ) : detail.failed ? (
+                      <p className={frame.muted}>The text of this version couldn't be loaded.</p>
+                    ) : selected.content ? (
+                      <div className={styles.rich} dangerouslySetInnerHTML={{ __html: selected.content }} />
+                    ) : (
+                      <p className={frame.muted}>This version has no text.</p>
+                    )}
+                  </div>
+                </>
+              )}
+            </Card>
+          </div>
         )}
       </div>
+
+      {creating ? (
+        <CreateTermModal defaultType={activeType} onClose={() => setCreating(false)} onCreated={handleCreated} />
+      ) : null}
+      <ConfirmDialog
+        open={confirming}
+        onClose={() => !publishing && setConfirming(false)}
+        onConfirm={publish}
+        loading={publishing}
+        title={`Publish ${selected?.version ?? ""}?`}
+        description={
+          current && current.id !== selected?.id
+            ? `It replaces ${current.version}, which is archived. Users may be asked to accept the new version.`
+            : "Users may be asked to accept this version."
+        }
+        confirmLabel="Publish"
+      />
     </div>
   );
 }
