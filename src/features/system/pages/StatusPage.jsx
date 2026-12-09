@@ -1,6 +1,6 @@
 import { isRouteErrorResponse, useRouteError } from "react-router-dom";
-import { FiAlertTriangle, FiCompass } from "react-icons/fi";
-import { Button } from "@/common/components/ui";
+import { FiAlertTriangle, FiCompass, FiLock } from "react-icons/fi";
+import { Button, Spinner } from "@/common/components/ui";
 import BrandLogo from "@/common/components/layout/BrandLogo";
 import styles from "./StatusPage.module.css";
 
@@ -79,6 +79,32 @@ export function RouteErrorPage() {
           }
         />
       )}
+    </div>
+  );
+}
+
+/** Full-page message for signed-in users who lack the role a section needs. */
+export function ForbiddenPage() {
+  return (
+    <div className={`${styles.page} ${styles.standalone}`}>
+      <BrandLogo className={styles.logo} />
+      <StatusMessage
+        code="403"
+        icon={<FiLock />}
+        title="Admin access required"
+        description="Your account doesn't have access to this page. If you think it should, ask an administrator."
+        actions={<Button to="/">Go to marketplace</Button>}
+      />
+    </div>
+  );
+}
+
+/** Full-page loading state used while access is being checked. */
+export function CheckingAccessPage() {
+  return (
+    <div className={`${styles.page} ${styles.standalone}`} aria-busy="true">
+      <Spinner size={24} label="Checking access" />
+      <p className={styles.description}>Checking access…</p>
     </div>
   );
 }

@@ -1,25 +1,34 @@
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
+import { FiPlus, FiTrash2 } from "react-icons/fi";
 import {
-  FiCheck,
-  FiMinus,
-  FiPlus,
-  FiSend,
-  FiSlash,
-} from "react-icons/fi";
+  Alert,
+  Button,
+  Dialog,
+  FormField,
+  IconButton,
+  TextField,
+  Textarea,
+} from "@/common/components/ui";
 import {
   buildReviewRequest,
   createReviewForm,
   REVIEW_LIMITS,
   reviewFeedbackBytes,
 } from "../model/adminSubmissionReview";
-import AdminSubmissionDialog from "./AdminSubmissionDialog";
-import styles from "../page/AdminSubmissionReview.module.css";
+import frame from "../../../components/layout/AdminPage.module.css";
+import styles from "../page/SubmissionReview.module.css";
 
 const DECISIONS = [
-  { value: "APPROVE", label: "Approve", icon: FiCheck, eligibility: "canApprove" },
-  { value: "REQUEST_CHANGES", label: "Request changes", icon: FiMinus, eligibility: "canRequestChanges" },
-  { value: "REJECT", label: "Reject", icon: FiSlash, eligibility: "canReject" },
+  { value: "APPROVE", label: "Approve", eligibility: "canApprove" },
+  { value: "REQUEST_CHANGES", label: "Request changes", eligibility: "canRequestChanges" },
+  { value: "REJECT", label: "Reject", eligibility: "canReject" },
 ];
+
+const SUBMIT_LABEL = {
+  APPROVE: "Approve submission",
+  REQUEST_CHANGES: "Send change request",
+  REJECT: "Reject submission",
+};
 
 export default function SubmissionReviewDialog({
   submission,
@@ -30,21 +39,26 @@ export default function SubmissionReviewDialog({
   onSubmit,
   onClose,
 }) {
+  const formId = useId();
   const [decision, setDecision] = useState(initialDecision);
   const [form, setForm] = useState(createReviewForm);
   const [clientErrors, setClientErrors] = useState({});
   const fieldErrors = { ...clientErrors, ...(error?.fieldErrors ?? {}) };
   const bytes = useMemo(() => reviewFeedbackBytes(form), [form]);
   const feedbackRequired = decision !== "APPROVE";
+  const overLimit = feedbackRequired && bytes > REVIEW_LIMITS.serializedBytes;
 
-  const setField = (field, value) => {
-    setForm((current) => ({ ...current, [field]: value }));
+  const clearError = (key) =>
     setClientErrors((current) => {
-      if (!current[field]) return current;
+      if (!current[key]) return current;
       const next = { ...current };
-      delete next[field];
+      delete next[key];
       return next;
     });
+
+  const setSummary = (value) => {
+    setForm((current) => ({ ...current, summary: value }));
+    clearError("summary");
   };
 
   const updateItem = (index, field, value) => {
@@ -54,13 +68,7 @@ export default function SubmissionReviewDialog({
         itemIndex === index ? { ...item, [field]: value } : item,
       ),
     }));
-    const errorKey = `items.${index}.${field}`;
-    setClientErrors((current) => {
-      if (!current[errorKey]) return current;
-      const next = { ...current };
-      delete next[errorKey];
-      return next;
-    });
+    clearError(`items.${index}.${field}`);
   };
 
   const submit = (event) => {
@@ -75,124 +83,146 @@ export default function SubmissionReviewDialog({
   };
 
   return (
-    <AdminSubmissionDialog
-      title={`Review submission #${submission.number}`}
-      description="Choose an explicit decision. Scanner findings are evidence only and are never copied into Publisher feedback automatically."
-      busy={busy}
+    <Dialog
+      open
       onClose={onClose}
+      dismissible={!busy}
+      size="lg"
+      title={`Review submission #${submission.number}`}
+      description={`${submission.productSnapshot.name} · v${submission.releaseRequest.version}`}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose} disabled={busy}>
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            form={formId}
+            variant={decision === "REJECT" ? "danger" : "primary"}
+            loading={busy}
+            disabled={overLimit}
+          >
+            {SUBMIT_LABEL[decision]}
+          </Button>
+        </>
+      }
     >
-      <form onSubmit={submit} noValidate>
-        <div className={styles.dialogBody}>
-          <div className={styles.decisionTabs} role="radiogroup" aria-label="Review decision">
-            {DECISIONS.map(({ value, label, icon: Icon, eligibility: key }) => (
-              <button
-                type="button"
-                role="radio"
-                aria-checked={decision === value}
-                className={decision === value ? styles.selectedDecision : ""}
-                key={value}
-                disabled={!eligibility[key] || busy}
-                onClick={() => {
-                  setDecision(value);
-                  setClientErrors({});
-                }}
-              ><Icon />{label}</button>
-            ))}
-          </div>
+      <form id={formId} onSubmit={submit} noValidate className={frame.stackLg}>
+        <div className={styles.segmented} role="radiogroup" aria-label="Decision">
+          {DECISIONS.map(({ value, label, eligibility: key }) => (
+            <button
+              type="button"
+              role="radio"
+              aria-checked={decision === value}
+              key={value}
+              disabled={!eligibility[key] || busy}
+              onClick={() => {
+                setDecision(value);
+                setClientErrors({});
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
 
-          {decision === "APPROVE" ? (
-            <div className={styles.approvalNotice}>
-              <FiCheck />
-              <div><strong>Approval queues a Product-release build.</strong><p>It does not select the release, activate the Product, or guarantee immediate Marketplace visibility.</p></div>
-            </div>
-          ) : (
-            <div className={styles.feedbackEditor}>
-              <label>
-                <span>Publisher-safe summary <b>*</b><small>{form.summary.length}/{REVIEW_LIMITS.summary}</small></span>
-                <textarea
-                  value={form.summary}
-                  onChange={(event) => setField("summary", event.target.value)}
-                  rows="5"
-                  maxLength={REVIEW_LIMITS.summary + 1}
-                  placeholder="Explain the decision and the next action the Publisher should take…"
-                  aria-invalid={Boolean(fieldErrors.summary)}
-                  autoFocus
-                />
-                {fieldErrors.summary ? <em role="alert">{fieldErrors.summary}</em> : null}
-              </label>
+        {decision === "APPROVE" ? (
+          <Alert tone="info" title="Approving starts a release build">
+            The package is built from this submission. The product is not published or made
+            visible on the marketplace until that release is selected.
+          </Alert>
+        ) : (
+          <>
+            <FormField
+              label="Message to the publisher"
+              required
+              hint={`${form.summary.length} / ${REVIEW_LIMITS.summary} characters. Explain the decision and what they should do next.`}
+              error={fieldErrors.summary}
+            >
+              <Textarea
+                value={form.summary}
+                onChange={(event) => setSummary(event.target.value)}
+                rows={5}
+                maxLength={REVIEW_LIMITS.summary + 1}
+                autoFocus
+              />
+            </FormField>
 
-              <div className={styles.feedbackItemsHeader}>
-                <div><strong>Actionable items</strong><p>Optional structured notes. Add a node ID only when it helps the Publisher locate the issue.</p></div>
-                <button
-                  type="button"
-                  onClick={() => setForm((current) => ({
+            <div className={styles.itemsHeader}>
+              <div>
+                <p className={frame.sectionTitle}>Specific issues (optional)</p>
+                <p className={frame.sub}>
+                  One issue per item. Add a node ID if it helps the publisher find the problem.
+                </p>
+              </div>
+              <Button
+                size="sm"
+                variant="secondary"
+                leftIcon={<FiPlus />}
+                onClick={() =>
+                  setForm((current) => ({
                     ...current,
                     items: [...current.items, { message: "", nodeId: "" }],
-                  }))}
-                  disabled={busy || form.items.length >= REVIEW_LIMITS.items}
-                ><FiPlus /> Add item</button>
-              </div>
-              {fieldErrors.items ? <em role="alert">{fieldErrors.items}</em> : null}
-              <div className={styles.feedbackItems}>
-                {form.items.map((item, index) => (
-                  <fieldset key={index}>
-                    <legend>Item {index + 1}</legend>
-                    <button
-                      type="button"
-                      onClick={() => setForm((current) => ({
+                  }))
+                }
+                disabled={busy || form.items.length >= REVIEW_LIMITS.items}
+              >
+                Add issue
+              </Button>
+            </div>
+            {fieldErrors.items ? <Alert tone="danger">{fieldErrors.items}</Alert> : null}
+
+            {form.items.map((item, index) => (
+              <fieldset key={index} className={styles.item}>
+                <legend className={frame.sub}>Issue {index + 1}</legend>
+                <FormField
+                  label="Issue"
+                  required
+                  hint={`${item.message.length} / ${REVIEW_LIMITS.itemMessage}`}
+                  error={fieldErrors[`items.${index}.message`]}
+                >
+                  <Textarea
+                    value={item.message}
+                    onChange={(event) => updateItem(index, "message", event.target.value)}
+                    rows={2}
+                    maxLength={REVIEW_LIMITS.itemMessage + 1}
+                  />
+                </FormField>
+                <div className={styles.itemRow}>
+                  <TextField
+                    label="Node ID"
+                    value={item.nodeId}
+                    onChange={(event) => updateItem(index, "nodeId", event.target.value)}
+                    maxLength={REVIEW_LIMITS.nodeId + 1}
+                    placeholder="Optional"
+                    error={fieldErrors[`items.${index}.nodeId`]}
+                  />
+                  <IconButton
+                    icon={<FiTrash2 />}
+                    label={`Remove issue ${index + 1}`}
+                    onClick={() =>
+                      setForm((current) => ({
                         ...current,
                         items: current.items.filter((_, itemIndex) => itemIndex !== index),
-                      }))}
-                      disabled={busy}
-                      aria-label={`Remove feedback item ${index + 1}`}
-                    ><FiMinus /></button>
-                    <label>
-                      <span>Message <b>*</b><small>{item.message.length}/{REVIEW_LIMITS.itemMessage}</small></span>
-                      <textarea
-                        value={item.message}
-                        onChange={(event) => updateItem(index, "message", event.target.value)}
-                        rows="3"
-                        maxLength={REVIEW_LIMITS.itemMessage + 1}
-                        aria-invalid={Boolean(fieldErrors[`items.${index}.message`])}
-                      />
-                      {fieldErrors[`items.${index}.message`] ? <em role="alert">{fieldErrors[`items.${index}.message`]}</em> : null}
-                    </label>
-                    <label>
-                      <span>Node ID <small>{item.nodeId.length}/{REVIEW_LIMITS.nodeId}</small></span>
-                      <input
-                        value={item.nodeId}
-                        onChange={(event) => updateItem(index, "nodeId", event.target.value)}
-                        maxLength={REVIEW_LIMITS.nodeId + 1}
-                        placeholder="Optional"
-                        aria-invalid={Boolean(fieldErrors[`items.${index}.nodeId`])}
-                      />
-                      {fieldErrors[`items.${index}.nodeId`] ? <em role="alert">{fieldErrors[`items.${index}.nodeId`]}</em> : null}
-                    </label>
-                  </fieldset>
-                ))}
-              </div>
-              <div className={`${styles.byteMeter} ${bytes > REVIEW_LIMITS.serializedBytes ? styles.byteMeterOver : ""}`}>
-                <span style={{ width: `${Math.min(100, (bytes / REVIEW_LIMITS.serializedBytes) * 100)}%` }} />
-                <small>{bytes.toLocaleString()} / {REVIEW_LIMITS.serializedBytes.toLocaleString()} UTF-8 bytes</small>
-              </div>
-              {fieldErrors.feedback ? <em role="alert">{fieldErrors.feedback}</em> : null}
-            </div>
-          )}
+                      }))
+                    }
+                    disabled={busy}
+                  />
+                </div>
+              </fieldset>
+            ))}
 
-          {error ? <div className={styles.dialogError} role="alert">{error.message}</div> : null}
-        </div>
-        <footer className={styles.dialogFooter}>
-          <button type="button" className={styles.secondaryButton} onClick={onClose} disabled={busy}>Cancel</button>
-          <button
-            type="submit"
-            className={`${styles.primaryButton} ${decision === "REJECT" ? styles.dangerButton : ""}`}
-            disabled={busy || (feedbackRequired && bytes > REVIEW_LIMITS.serializedBytes)}
-          >
-            {busy ? <span className={styles.buttonSpinner} /> : <FiSend />}
-            {busy ? "Saving decision…" : DECISIONS.find((item) => item.value === decision)?.label}
-          </button>
-        </footer>
+            {overLimit || fieldErrors.feedback ? (
+              <Alert tone="danger">
+                {fieldErrors.feedback ??
+                  `The feedback is too long (${bytes.toLocaleString("en")} of ${REVIEW_LIMITS.serializedBytes.toLocaleString("en")} bytes). Shorten it.`}
+              </Alert>
+            ) : null}
+          </>
+        )}
+
+        {error ? <Alert tone="danger">{error.message}</Alert> : null}
       </form>
-    </AdminSubmissionDialog>
+    </Dialog>
   );
 }

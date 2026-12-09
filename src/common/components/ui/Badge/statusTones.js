@@ -37,6 +37,7 @@ const STATUS_TONES = {
   // Bad
   REJECTED: "danger",
   FAILED: "danger",
+  FAILED_VALIDATION: "danger",
   BUILD_FAILED: "danger",
   ERROR: "danger",
   REVOKED: "danger",

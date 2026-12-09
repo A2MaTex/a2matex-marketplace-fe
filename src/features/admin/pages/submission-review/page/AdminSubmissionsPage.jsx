@@ -1,16 +1,27 @@
 import { useCallback, useEffect, useMemo } from "react";
-import { FiAlertTriangle, FiLayers, FiRefreshCw, FiShield } from "react-icons/fi";
+import { FiRefreshCw } from "react-icons/fi";
 import { useSearchParams } from "react-router-dom";
-import AdminSubmissionFilters from "../components/AdminSubmissionFilters";
+import { Alert, Button, PageHeader, TabPanel, Tabs } from "@/common/components/ui";
 import AdminSubmissionTable from "../components/AdminSubmissionTable";
 import { useAdminSubmissions } from "../hooks/useAdminSubmissions";
+import { SUBMISSION_STATUS_LABELS } from "../model/adminSubmissionPresentation";
 import {
+  ADMIN_SUBMISSION_STATUSES,
   buildAdminSubmissionSearchParams,
   readAdminSubmissionQuery,
   withAdminSubmissionQuery,
 } from "../model/adminSubmissionQuery";
-import styles from "./AdminSubmissionReview.module.css";
+import frame from "../../../components/layout/AdminPage.module.css";
 
+const TABS = [
+  { id: "ALL", label: "All" },
+  ...ADMIN_SUBMISSION_STATUSES.map((status) => ({
+    id: status,
+    label: SUBMISSION_STATUS_LABELS[status],
+  })),
+];
+
+/** Admin: queue of publisher submissions waiting for a review decision. */
 export default function AdminSubmissionsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const searchKey = searchParams.toString();
@@ -39,57 +50,67 @@ export default function AdminSubmissionsPage() {
     }
   }, [query.page, submissions.data.totalPages, submissions.error, submissions.loading, updateQuery]);
 
+  const forbidden = submissions.error?.kind === "forbidden";
+  const activeTab = query.status || "ALL";
+
   return (
-    <div className={styles.page}>
-      <header className={styles.listHero}>
-        <div className={styles.heroCopy}>
-          <span className={styles.eyebrow}>Trust &amp; safety workspace</span>
-          <h1>Submission Review</h1>
-          <p>Inspect immutable release evidence, recover scanner jobs, and make Publisher-safe decisions.</p>
-        </div>
-        <div className={styles.heroStats}>
-          <div>
-            <FiLayers />
-            <strong>{submissions.loading ? "—" : submissions.data.totalItems.toLocaleString()}</strong>
-            <span>submissions</span>
-          </div>
-          <button type="button" onClick={submissions.refetch} disabled={submissions.loading}>
-            <FiRefreshCw className={submissions.loading ? styles.spinning : ""} />
-            Refresh
-          </button>
-        </div>
-      </header>
-
-      <AdminSubmissionFilters
-        key={query.productId}
-        query={query}
-        disabled={submissions.loading}
-        onChange={updateQuery}
-      />
-
-      {submissions.error ? (
-        <section
-          className={`${styles.errorState} ${submissions.error.kind === "forbidden" ? styles.forbiddenState : ""}`}
-          role="alert"
-        >
-          <span>{submissions.error.kind === "forbidden" ? <FiShield /> : <FiAlertTriangle />}</span>
-          <div>
-            <p>{submissions.error.kind === "forbidden" ? "Permission required" : "Submissions unavailable"}</p>
-            <h2>{submissions.error.message}</h2>
-            {submissions.error.detail ? <code>{submissions.error.detail}</code> : null}
-          </div>
-          {submissions.error.kind !== "forbidden" ? (
-            <button type="button" onClick={submissions.refetch}><FiRefreshCw /> Try again</button>
-          ) : null}
-        </section>
-      ) : (
-        <AdminSubmissionTable
-          data={submissions.data}
-          loading={submissions.loading}
-          filtered={Boolean(query.status || query.productId)}
-          onPageChange={(page) => updateQuery({ page })}
+    <div className={frame.page}>
+      <div className={frame.inner}>
+        <PageHeader
+          title="Submission Review"
+          description="Check what publishers submitted (listing, scan results and workflow), then approve, request changes or reject."
+          actions={
+            <Button
+              variant="secondary"
+              leftIcon={<FiRefreshCw />}
+              onClick={submissions.refetch}
+              loading={submissions.loading}
+            >
+              Refresh
+            </Button>
+          }
         />
-      )}
+
+        {query.productId ? (
+          <Alert
+            tone="info"
+            title="Filtered to one product"
+            action={
+              <Button size="sm" variant="secondary" onClick={() => updateQuery({ productId: "" })}>
+                Show all products
+              </Button>
+            }
+          >
+            Only submissions for product <code>{query.productId}</code> are shown.
+          </Alert>
+        ) : null}
+
+        <div>
+          <Tabs
+            id="submission-status"
+            label="Review status"
+            value={activeTab}
+            onChange={(id) => updateQuery({ status: id === "ALL" ? "" : id })}
+            items={TABS}
+          />
+          <TabPanel tabsId="submission-status" id={activeTab} className={frame.panel}>
+            {forbidden ? (
+              <Alert tone="danger" title="Permission required">
+                {submissions.error.message}
+              </Alert>
+            ) : (
+              <AdminSubmissionTable
+                data={submissions.data}
+                loading={submissions.loading}
+                error={submissions.error}
+                onRetry={submissions.refetch}
+                filtered={Boolean(query.status || query.productId)}
+                onPageChange={(page) => updateQuery({ page })}
+              />
+            )}
+          </TabPanel>
+        </div>
+      </div>
     </div>
   );
 }
