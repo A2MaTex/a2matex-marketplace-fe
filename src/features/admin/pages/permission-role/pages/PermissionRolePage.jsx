@@ -327,10 +327,19 @@ export default function PermissionRolePage() {
                         {role.name}
                       </span>
                       {role.description ? <span className={frame.sub}>{role.description}</span> : null}
-                      <span className={frame.sub}>
-                        {count ?? 0} permission{count === 1 ? "" : "s"}
-                        {role.accountCount != null ? ` · ${role.accountCount} account${role.accountCount === 1 ? "" : "s"}` : ""}
-                      </span>
+                      {/* The roles API has no count; show one only once this role's permissions are loaded. */}
+                      {count != null || role.accountCount != null ? (
+                        <span className={frame.sub}>
+                          {[
+                            count != null ? `${count} permission${count === 1 ? "" : "s"}` : null,
+                            role.accountCount != null
+                              ? `${role.accountCount} account${role.accountCount === 1 ? "" : "s"}`
+                              : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </span>
+                      ) : null}
                     </button>
                     <IconButton
                       label={`Delete ${role.name}`}
