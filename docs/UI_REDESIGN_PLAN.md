@@ -107,6 +107,9 @@ Sidebar groups: *Moderation* (Review Queue, Violations), *Users & Access* (Users
 | 3 | Profile & wallet | Tabs in §5.2 done |
 | 4 | Publisher Hub | §5.3 done incl. Overview and Payment |
 | 5 | Admin Hub | §5.4 done incl. Review Queue, Users, Revenue & Payouts |
+| 6a | Admin Hub pages rebuilt on the UI kit | Every admin page in §13.2 uses the shared components; no page-local table, tab or dialog code left |
+| 6b | Publisher Hub: master–detail + product editor | §13.3 done: one master–detail layout for the four lists, sectioned editor with unsaved-changes guard |
+| 6c | Final cleanup | §13.4 done: standard root font size, lint clean, docs updated |
 
 One PR per phase into FE `main`. Each phase is checked before its PR:
 - Run against the **local** backend (`localhost:9999`) only — never production (`a2matex-prod`).
@@ -172,8 +175,68 @@ One PR per phase into FE `main`. Each phase is checked before its PR:
 - Theme: all routes are themed, so the per-route allow-list (`themeReadiness.js` and its copy in `index.html`) is gone; the saved preference applies everywhere, including the 404 page.
 - Removed dead code no route or component imported: the old `common/components/common` Button, Input, Modal and Loading; `ReviewSection` (ratings are out of MVP scope); the old `StudioPage`; `PublishToolPage`; `ReviewQueue` (the route redirects to `/admin/submissions`); the old `Sidebar`; `providers.jsx`; `useDebounce` / `usePagination`; and 8 orphaned CSS modules left from earlier phases. `common/Avatar` stays (still used).
 
-## 13. Risks and open questions
+## 13. Phase 6 plan (not started)
+
+### 13.1 Why
+
+After Phase 5 every page follows light/dark and passes the contrast check, but most Admin pages and four Publisher lists were only **re-themed**: their CSS was converted to tokens, while each page still builds its own layout, table, tabs, dialogs and empty states. They look and behave slightly differently from the pages built on the UI kit (Withdrawals, Publisher Overview/Earnings, Wallet). Phase 6 rebuilds them on the shared components so the whole app is consistent, and removes the page-local code that duplicates the kit.
+
+Rules (same as every phase): no behaviour change unless stated, no backend changes (missing or wrong API data is logged as a BE defect), English-only UI, tested against the local backend only.
+
+### 13.2 Phase 6a — Admin Hub (one PR)
+
+Target pattern, as on `AdminWithdrawalsPage`: `AdminPage` wrapper → `PageHeader` (eyebrow, title, actions) → optional `StatCard` row → `Tabs` for status filters → `Table` with `EmptyState` / `ErrorState` / `Skeleton` → `Pagination` → actions in `Dialog` / `ConfirmDialog` with `FormField` + `TextField` / `Textarea` / `Select` → result in a toast. Data loading goes through `useApiResource`.
+
+Order by how often the page is used in the MVP flows (Publisher flow first):
+
+| # | Page (route) | Size today (JSX / CSS lines) | Main work |
+|---|---|---|---|
+| 1 | Submission Review (`/admin/submissions`, detail, workflow) | 1,396 / 846 | Queue → `Tabs` + `Table` (fixes the tight columns after the Phase 5 font bump); detail as `Card` sections (listing snapshot, scan results, workflow preview); approve/reject in `ConfirmDialog` with a required reason |
+| 2 | Product Releases (`/admin/products…`) | 1,566 / 791 | 6 dialog files → `Dialog`; release list → `Table` + `StatusBadge`; keep the JSON inspector as a `<pre>` in a `Card` |
+| 3 | Publisher Moderation (`/admin/publishers`, detail) | 936 / 191 | `Table` + filters; detail with `Card`s; suspend/restore in `ConfirmDialog` |
+| 4 | Users (`/admin/users`, detail) | 989 / 1,174 | `SearchInput` + role/status `Select` + `Table`; detail with wallet `StatCard`s; Ban user / Grant access in `Dialog` (the header buttons flagged in Phase 5 review) |
+| 5 | Entitlements (`/admin/entitlements`) | 1,130 / 671 | 5 dialog files → `Dialog`; grant / revoke / extend forms on `FormField` |
+| 6 | Wallet Transactions (`/admin/wallet-transactions`) | 409 / 46 | `Table` + filters + `Pagination` (small) |
+| 7 | Roles & Permissions (`/admin/permission-role`) | 1,091 / 1,083 | Role list + permission matrix with `Checkbox`; **fix the existing bug**: `setShowRevokeConfirm` is called but never defined, so revoking crashes |
+| 8 | Terms & Policy (`/admin/terms`) | 669 / 921 | Version list → `Table`; `CreateTermModal` → `Dialog` with `Textarea`; publish in `ConfirmDialog` |
+| 9 | System Settings (`/admin/system-settings`) | 923 / 472 | Settings grouped in `Card`s with `Switch` / `TextField`; save bar like Profile |
+| 10 | Launcher / Studio Releases (`/admin/launcher-releases`, `/admin/studio-releases`) | 602 / 350 (shared) | Upload/activate in `Dialog`; list → `Table` |
+| 11 | Revenue & Products (`/admin/analytics`, from `feat/admin-analytics`) | 837 / 287 | Filters → `FormField`s, KPIs → `StatCard`; charts stay (Recharts, already themed); format numbers like the rest of the app (`VND`, `.` decimal) — coordinate with the branch owner first |
+
+Expected result: roughly 6,000 lines of page CSS reduced to small layout-only modules. Each page is one commit so the PR can be reviewed page by page.
+
+### 13.3 Phase 6b — Publisher Hub (one PR)
+
+- **Master–detail layout** (`src/common/components/layout/MasterDetail.jsx`, new): searchable list on the left (selected row highlighted, `EmptyState` with the next action), detail on the right; on ≤768 px the list and detail become two screens with a Back button. Selection is kept in the URL (`/publisher/products/:productId`) so links and Back work. Applied to:
+  - Projects (`ProjectsDraftsPage` + `ProjectDirectoryPane` / `ProjectDraftOverview`)
+  - Products (`ProductsOffersPage` + `ProductDirectory`)
+  - Submissions (`SubmissionsPage` + `SubmissionDirectory` / `SubmissionDetail`)
+  - Releases (`ProductReleasesPage` + `ReleaseDirectory` / `ReleaseDetail`)
+- **Product editor** (`ProductEditor`, 1,850 / 1,031 lines in `products/`): sections Listing info · Media (`ProductMediaSection` already exists) · Pricing & license tiers (`ProductOfferEditor`, `LicenseTier`) · Visibility, with a side nav that jumps between sections; sticky save bar showing unsaved changes; `useBlocker` guard when leaving with unsaved edits.
+- **Lifecycle stepper** (`Stepper`) at the top of a product: Project → Listing → Submission → Release, with the next action.
+
+### 13.4 Phase 6c — Final cleanup (small PR, or last commits of 6b)
+
+- Root font size: `src/index.css` still sets `18px` (16px on small screens) for legacy pages. Only one real `rem` value is left, so the risk is text that inherits the root size without its own `font-size`. Switch to the token body size (`--text-md`), then run the screenshot and contrast scripts on every page and fix what shrinks.
+- Lint: fix the pre-existing errors in `PermissionRolePage.jsx` (if not done in 6a), `TermsPage.jsx`, `Avatar.jsx`, `useStaticImage.js`; `npm run lint` passes with no errors.
+- Delete page-local components and CSS made unused by 6a/6b (same "nothing imports it" check as §12).
+- Update this plan and hand the screen list to whoever updates the SRS wireframes and the Report 5 screen test cases.
+
+### 13.5 Done criteria and checks
+
+Same checklist as §6 for every rebuilt page (light + dark at 1440 / 768 / 375 px, loading/empty/error states, contrast 4.5:1, no horizontal scroll at 375 px except intended table scroll, lint + build), plus:
+- Each admin action (approve, reject, mark paid, grant, revoke, suspend, publish term) is run once against the local backend and its result shown in a toast.
+- No new hard-coded colours (`grep` for `#hex` / `rgb(` in changed CSS).
+- Screenshots of every rebuilt page in `redesign-screenshots/<date>-phase6/`.
+
+### 13.6 Known blockers to log, not fix
+
+- `GET /admin/withdrawals`: one `status` value → 500, `page`/`limit` ignored (FE workaround in place).
+- Backend crashes on a dropped Redis connection (unhandled `SocketClosedUnexpectedlyError`).
+- `feat/admin-analytics`: `npm test` references a missing `scripts/register-test-aliases.mjs`.
+
+## 14. Risks and open questions
 
 - **Merge conflicts:** the redesign touches almost every page; other FE branches (`feat/admin`, `feat/publisher-hub`, …) should be merged first or frozen per phase.
-- **Docs impact:** SRS III.2 wireframes (43 screens) and Report 5 test cases describing screens will be outdated after each phase — schedule an update after Phase 5.
+- **Docs impact:** SRS III.2 wireframes (43 screens) and Report 5 test cases describing screens will be outdated after each phase — schedule an update after Phase 6 (§13.4).
 - **New pages depend on API shapes** not yet used by the FE (earnings, withdrawals, admin users); any missing field is logged as a BE defect, not patched in FE.
