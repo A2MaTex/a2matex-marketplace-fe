@@ -1,0 +1,214 @@
+.filterGrid {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.sectionHeader h2 {
+  margin: 3px 0 0;
+  color: var(--color-text);
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.scopeNote {
+  color: var(--color-text-muted);
+  font-size: 12px;
+  text-align: right;
+}
+
+.kpiGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.kpiCard {
+  display: flex;
+  min-height: 96px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  padding: 16px 18px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface-raised);
+}
+
+.kpiCard.primary {
+  border-color: color-mix(in srgb, var(--color-primary) 40%, transparent);
+  background: var(--color-primary-soft);
+}
+
+.kpiLabel {
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.kpiValue {
+  color: var(--color-text);
+  font-size: clamp(18px, 1.6vw, 23px);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.5px;
+}
+
+.kpiHint {
+  color: var(--color-text-subtle);
+  font-size: 12px;
+}
+
+.kpiSkeleton {
+  animation: kpiPulse 1.3s ease-in-out infinite;
+}
+
+@keyframes kpiPulse {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+
+.rankingTable td,
+.rankingTable th {
+  white-space: nowrap;
+}
+
+/* `.table th` của stylesheet nền đặt text-align:left với specificity 0-1-1, cao hơn một
+   class trần — nên tiêu đề cột số phải được chỉ định kèm bảng thì mới thắng, nếu không
+   tiêu đề canh trái trong khi số canh phải và cả cột lệch nhau. */
+.rankingTable th.numeric,
+.rankingTable td.numeric {
+  text-align: right;
+}
+
+.numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.strong {
+  color: var(--color-text);
+  font-weight: 650;
+}
+
+.rankCol {
+  width: 34px;
+  color: var(--color-text-subtle);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.appCell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.appCell small {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  opacity: 0.7;
+}
+
+/* App đã đình chỉ hoặc lưu trữ vẫn nằm trong bảng vì nó từng mang tiền về; cái nhãn này
+   là thứ duy nhất nói ra điều đó. */
+.statusFlag {
+  padding: 1px 6px;
+  border: 1px solid color-mix(in srgb, var(--color-warning) 40%, transparent);
+  border-radius: 999px;
+  color: var(--color-warning);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.totalsRow td {
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-weight: 650;
+}
+
+@media (max-width: 900px) {
+  .kpiGrid {
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  }
+}
+
+.chartGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr);
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.chartCard {
+  padding: 16px 18px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface-raised);
+}
+
+.chartHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.chartHeader h3 {
+  margin: 3px 0 0;
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.chartNote {
+  color: var(--color-text-subtle);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.chartSkeleton {
+  height: 220px;
+  border-radius: 8px;
+  background: var(--color-surface-hover);
+  animation: kpiPulse 1.3s ease-in-out infinite;
+}
+
+.chartEmpty {
+  margin: 0;
+  padding: 90px 0;
+  color: var(--color-text-subtle);
+  font-size: 13px;
+  text-align: center;
+}
+
+/* Bar chart lấy đúng dữ liệu trang đang hiện, nên nó nằm trong khối bảng chứ không tách
+   ra — tách ra là mời người đọc tưởng nó vẽ toàn bộ tập. */
+.rankingChart {
+  padding: 4px 0 14px;
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: 10px;
+}
+
+@media (max-width: 1100px) {
+  .chartGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

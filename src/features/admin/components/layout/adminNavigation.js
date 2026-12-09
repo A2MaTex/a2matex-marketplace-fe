@@ -2,6 +2,7 @@ import {
   FiActivity,
   FiAlertTriangle,
   FiArrowUpRight,
+  FiBarChart2,
   FiCreditCard,
   FiFileText,
   FiKey,
@@ -20,6 +21,10 @@ import {
  * API yet and show as disabled with the reason.
  */
 export const ADMIN_NAV_SECTIONS = [
+  {
+    label: "Overview",
+    items: [{ label: "Revenue & Products", icon: FiBarChart2, to: "/admin/analytics" }],
+  },
   {
     label: "Moderation",
     items: [

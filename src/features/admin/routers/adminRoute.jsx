@@ -12,6 +12,7 @@ import StudioReleasePage from "../pages/studio-release/page/StudioReleasePage";
 import AdminSystemSettingsPage from "../pages/system-settings/page/AdminSystemSettingsPage";
 import EntitlementManagementPage from "../pages/entitlements/EntitlementManagementPage";
 import WalletTransactionsPage from "../pages/wallet-transactions/WalletTransactionsPage";
+import AdminAnalyticsPage from "../pages/analytics/AdminAnalyticsPage";
 import UserManage from "../pages/user-manage/page/UserManage";
 import UserDetail from "../pages/user-manage/page/UserDetail";
 import AdminPublishersPage from "../pages/publisher-moderation/page/AdminPublishersPage";
@@ -104,6 +105,10 @@ export default function adminRoutes() {
     {
       path: "/admin/withdrawals",
       element: <AdminWithdrawalsPage />,
+    },
+    {
+      path: "/admin/analytics",
+      element: <AdminAnalyticsPage />,
     },
     {
       path: "/admin/revenue",
