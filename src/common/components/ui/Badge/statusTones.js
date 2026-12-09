@@ -43,6 +43,7 @@ const STATUS_TONES = {
   REVOKED: "danger",
   SUSPENDED: "danger",
   BANNED: "danger",
+  BLOCKED: "danger",
   LOCKED: "danger",
 };
 

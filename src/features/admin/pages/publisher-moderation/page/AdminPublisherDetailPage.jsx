@@ -1,140 +1,76 @@
 import { useMemo, useState } from "react";
+import { FiArrowLeft, FiRefreshCw, FiSlash, FiUserCheck } from "react-icons/fi";
 import { Link, useLocation, useParams } from "react-router-dom";
 import {
-  FiArrowLeft,
-  FiCalendar,
-  FiExternalLink,
-  FiFileText,
-  FiMail,
-  FiMapPin,
-  FiPhone,
-  FiRefreshCw,
-  FiShield,
-  FiSlash,
-  FiUser,
-  FiUserCheck,
-} from "react-icons/fi";
+  Alert,
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  ErrorState,
+  PageHeader,
+  Skeleton,
+  useToast,
+} from "@/common/components/ui";
 import { formatCommerceDate } from "@/features/commerce/model/date";
 import { safeExternalUrl } from "@/features/marketplace/utils/marketplaceLinks";
-import { buildMarketplaceImageUrl } from "@/features/marketplace/utils/marketplaceMedia";
+import PersonAvatar from "../../../components/PersonAvatar";
 import AdminUserStatusBadge from "../../user-manage/components/AdminUserStatusBadge";
 import PublisherStatusBadge from "../components/PublisherStatusBadge";
 import PublisherStatusDialog from "../components/PublisherStatusDialog";
 import { useAdminPublisherDetail } from "../hooks/useAdminPublisherDetail";
-import base from "../../user-manage/page/UserManage.module.css";
-import styles from "./AdminPublisherModeration.module.css";
+import frame from "../../../components/layout/AdminPage.module.css";
 
-const formatDateTime = (value) =>
-  value ? formatCommerceDate(value, { withTime: true }) : "Not recorded";
+const when = (value) => (value ? formatCommerceDate(value, { withTime: true }) : "—");
 
-const displayValue = (value) => value || "Not provided";
-
-const profileLinks = [
+const PROFILE_LINKS = [
   ["Website", "website"],
   ["GitHub", "github"],
   ["LinkedIn", "linkedin"],
-  ["X / Twitter", "twitter"],
+  ["X", "twitter"],
   ["Instagram", "instagram"],
 ];
 
-const termTypeLabel = {
+const TERM_TYPE = {
   PUBLISHER_TERMS: "Publisher Terms",
   CUSTOMER_TERMS: "Customer Terms",
   PRIVACY_POLICY: "Privacy Policy",
 };
 
-function DetailField({ label, children, wide = false }) {
-  return (
-    <div className={wide ? base.detailFieldWide : base.detailField}>
-      <dt>{label}</dt>
-      <dd>{children}</dd>
+const Frame = ({ backTo, children }) => (
+  <div className={frame.page}>
+    <div className={frame.inner}>
+      <Link className={frame.back} to={backTo}>
+        <FiArrowLeft aria-hidden="true" /> Publisher Moderation
+      </Link>
+      {children}
     </div>
-  );
-}
-
-const initials = (publisher) => {
-  const source = publisher.profile?.fullName || publisher.user.username || "P";
-  return source
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join("");
-};
-
-function PublisherAvatar({ publisher }) {
-  const [failed, setFailed] = useState(false);
-  const staticId = publisher.profile?.avatarStaticId;
-  if (!staticId || failed) {
-    return (
-      <div className={base.detailAvatarFallback}>{initials(publisher)}</div>
-    );
-  }
-  return (
-    <img
-      className={base.detailAvatar}
-      src={buildMarketplaceImageUrl(staticId, "small")}
-      alt=""
-      onError={() => setFailed(true)}
-    />
-  );
-}
-
-function AcceptedTerms({ terms }) {
-  if (terms.length === 0) {
-    return (
-      <div className={base.auditEmpty}>
-        No Terms acceptance has been recorded for this Publisher account.
-      </div>
-    );
-  }
-  return (
-    <ol className={base.auditList}>
-      {terms.map((term) => (
-        <li key={`${term.id}-${term.acceptedAt}`}>
-          <span className={base.auditMarker} aria-hidden="true" />
-          <div className={base.auditContent}>
-            <div className={base.auditTitle}>
-              <strong>{term.title}</strong>
-              <time dateTime={term.acceptedAt}>{formatDateTime(term.acceptedAt)}</time>
-            </div>
-            <p>
-              {termTypeLabel[term.type] ?? term.type} · Version {term.version}
-            </p>
-            <small>Term ID: {term.id}</small>
-          </div>
-        </li>
-      ))}
-    </ol>
-  );
-}
+  </div>
+);
 
 export default function AdminPublisherDetailPage() {
   const { publisherAccountId } = useParams();
   const location = useLocation();
+  const toast = useToast();
   const publisher = useAdminPublisherDetail(publisherAccountId);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [announcement, setAnnouncement] = useState("");
   const backTo =
-    typeof location.state?.from === "string" &&
-    location.state.from.startsWith("/admin/publishers")
+    typeof location.state?.from === "string" && location.state.from.startsWith("/admin/publishers")
       ? location.state.from
       : "/admin/publishers";
 
-  const safeLinks = useMemo(
+  const links = useMemo(
     () =>
       publisher.data?.profile
-        ? profileLinks
-            .map(([label, key]) => ({
-              label,
-              href: safeExternalUrl(publisher.data.profile[key]),
-            }))
-            .filter((item) => item.href)
+        ? PROFILE_LINKS.map(([label, key]) => ({
+            label,
+            href: safeExternalUrl(publisher.data.profile[key]),
+          })).filter((item) => item.href)
         : [],
     [publisher.data],
   );
 
-  const sortedTerms = useMemo(
+  const terms = useMemo(
     () =>
       publisher.data
         ? [...publisher.data.acceptedTerms].sort(
@@ -146,213 +82,207 @@ export default function AdminPublisherDetailPage() {
 
   if (publisher.loading && !publisher.data) {
     return (
-      <div className={base.detailPage} aria-busy="true">
-        <div className={base.detailSkeletonHeader} />
-        <div className={base.detailSkeletonGrid}>
-          <div />
-          <div />
-          <div />
-        </div>
-        <span className={base.srOnly}>Loading Publisher details…</span>
-      </div>
+      <Frame backTo={backTo}>
+        <Skeleton height={56} />
+        <Skeleton height={220} />
+      </Frame>
     );
   }
 
   if (publisher.error) {
     return (
-      <div className={base.detailPage}>
-        <Link className={base.backLink} to={backTo}>
-          <FiArrowLeft aria-hidden="true" /> Back to Publishers
-        </Link>
-        <div className={base.detailError} role="alert">
-          <div className={base.stateIcon}>!</div>
-          <h1>
-            {publisher.error.status === 404
+      <Frame backTo={backTo}>
+        <ErrorState
+          title={
+            publisher.error.status === 404
               ? "Publisher not found"
               : publisher.error.status === 403
-                ? "Administrator permission required"
-                : "Unable to load Publisher"}
-          </h1>
-          <p>{publisher.error.message}</p>
-          {publisher.error.retryable ? (
-            <button
-              type="button"
-              className={base.secondaryButton}
-              onClick={publisher.refetch}
-            >
-              <FiRefreshCw aria-hidden="true" /> Try again
-            </button>
-          ) : null}
-        </div>
-      </div>
+                ? "Permission required"
+                : "Unable to load publisher"
+          }
+          message={publisher.error.message}
+          onRetry={publisher.error.retryable ? publisher.refetch : undefined}
+        />
+      </Frame>
     );
   }
 
   const detail = publisher.data;
-  const userUnavailable = detail.user.status !== "ACTIVE";
+  const profile = detail.profile;
+  const name = profile?.fullName || detail.user.username;
+  const isActive = detail.status === "ACTIVE";
 
   return (
-    <div className={base.detailPage}>
-      <Link className={base.backLink} to={backTo}>
-        <FiArrowLeft aria-hidden="true" /> Back to Publishers
-      </Link>
-
-      <header className={base.detailHero}>
-        <div className={base.detailIdentity}>
-          <PublisherAvatar publisher={detail} />
-          <div>
-            <span className={base.eyebrow}>Publisher record</span>
-            <h1>{detail.profile?.fullName || detail.user.username}</h1>
-            <p>
-              @{detail.user.username}
-              {detail.profile?.email ? ` · ${detail.profile.email}` : ""}
-            </p>
-            <div className={base.heroBadges}>
-              <span
-                className={`${styles.termsBadge} ${
-                  detail.acceptedCurrentTerms
-                    ? styles.termsCurrent
-                    : styles.termsMissing
-                }`}
-              >
-                {detail.acceptedCurrentTerms
-                  ? "Current Terms accepted"
-                  : "Current Terms missing"}
-              </span>
-            </div>
-          </div>
-        </div>
-        <div className={base.detailActions}>
-          <button
-            type="button"
-            className={base.secondaryButton}
-            onClick={publisher.refetch}
-            disabled={publisher.loading}
-          >
-            <FiRefreshCw aria-hidden="true" /> Refresh
-          </button>
-          <button
-            type="button"
-            className={detail.status === "ACTIVE" ? base.dangerButton : base.primaryButton}
-            onClick={() => setDialogOpen(true)}
-          >
-            {detail.status === "ACTIVE" ? (
-              <FiSlash aria-hidden="true" />
-            ) : (
-              <FiUserCheck aria-hidden="true" />
-            )}
-            {detail.status === "ACTIVE" ? "Block Publisher" : "Unblock Publisher"}
-          </button>
-        </div>
-      </header>
-
-      <div className={base.announcement} aria-live="polite">
-        {announcement}
-      </div>
-
-      {userUnavailable ? (
-        <div className={`${base.neutralNotice} ${styles.userWarning}`} role="note">
-          <FiShield aria-hidden="true" />
-          <span>
-            The linked User is {detail.user.status.toLowerCase()}. Publisher status and
-            User status are separate; effective Publisher access may remain unavailable.
+    <Frame backTo={backTo}>
+      <PageHeader
+        title={
+          <span className={frame.heading}>
+            <PersonAvatar name={name} staticId={profile?.avatarStaticId} large />
+            {name}
           </span>
-        </div>
+        }
+        description={`@${detail.user.username}${profile?.email ? ` · ${profile.email}` : ""}`}
+        meta={
+          <span className={frame.badges}>
+            <PublisherStatusBadge status={detail.status} />
+            <Badge tone={detail.acceptedCurrentTerms ? "success" : "warning"} dot>
+              {detail.acceptedCurrentTerms ? "Current terms accepted" : "Current terms not accepted"}
+            </Badge>
+          </span>
+        }
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              leftIcon={<FiRefreshCw />}
+              onClick={publisher.refetch}
+              loading={publisher.loading}
+            >
+              Refresh
+            </Button>
+            <Button
+              variant={isActive ? "danger" : "primary"}
+              leftIcon={isActive ? <FiSlash /> : <FiUserCheck />}
+              onClick={() => setDialogOpen(true)}
+            >
+              {isActive ? "Block" : "Unblock"}
+            </Button>
+          </>
+        }
+      />
+
+      {detail.user.status !== "ACTIVE" ? (
+        <Alert tone="warning" title={`User account ${detail.user.status.toLowerCase()}`}>
+          This person can't sign in, whatever the publisher status says.
+        </Alert>
       ) : null}
 
-      <div className={`${base.detailGrid} ${styles.detailGrid}`}>
-        <section className={base.detailCard}>
-          <header>
-            <FiShield aria-hidden="true" />
-            <div><span className={base.eyebrow}>Moderation</span><h2>Publisher access</h2></div>
-          </header>
-          <dl className={base.detailList}>
-            <DetailField label="Status"><PublisherStatusBadge status={detail.status} /></DetailField>
-            <DetailField label="Activated">{formatDateTime(detail.activatedAt)}</DetailField>
-            <DetailField label="Blocked at">{formatDateTime(detail.blockedAt)}</DetailField>
-            <DetailField label="Blocked by">
-              {detail.blockedById ? (
-                <code title={detail.blockedById}>{detail.blockedById}</code>
-              ) : "Not recorded"}
-            </DetailField>
-            <DetailField label="Blocked reason" wide>
-              <span className={styles.longText}>{displayValue(detail.blockedReason)}</span>
-            </DetailField>
-          </dl>
-        </section>
+      {!isActive && detail.blockedReason ? (
+        <Alert tone="danger" title={`Blocked ${when(detail.blockedAt)}`}>
+          {detail.blockedReason}
+        </Alert>
+      ) : null}
 
-        <section className={base.detailCard}>
-          <header>
-            <FiUser aria-hidden="true" />
-            <div><span className={base.eyebrow}>Linked identity</span><h2>User account</h2></div>
-          </header>
-          <dl className={base.detailList}>
-            <DetailField label="Username">@{detail.user.username}</DetailField>
-            <DetailField label="User status"><AdminUserStatusBadge status={detail.user.status} /></DetailField>
-            <DetailField label="User ID" wide>
-              <Link to={`/admin/users/${detail.user.id}`} state={{ from: location.pathname }}>
-                {detail.user.id} <FiExternalLink aria-hidden="true" />
-              </Link>
-            </DetailField>
-          </dl>
-        </section>
-
-        <section className={`${base.detailCard} ${styles.profileCard}`}>
-          <header>
-            <FiUser aria-hidden="true" />
-            <div><span className={base.eyebrow}>Publisher identity</span><h2>Profile</h2></div>
-          </header>
-          {detail.profile ? (
-            <dl className={base.detailList}>
-              <DetailField label="Full name">{detail.profile.fullName}</DetailField>
-              <DetailField label="Profile created">{formatDateTime(detail.profile.createdAt)}</DetailField>
-              <DetailField label="Email">
-                {detail.profile.email ? (
-                  <a href={`mailto:${detail.profile.email}`}><FiMail aria-hidden="true" /> {detail.profile.email}</a>
-                ) : "Not provided"}
-              </DetailField>
-              <DetailField label="Phone">
-                {detail.profile.phone ? (
-                  <a href={`tel:${detail.profile.phone}`}><FiPhone aria-hidden="true" /> {detail.profile.phone}</a>
-                ) : "Not provided"}
-              </DetailField>
-              <DetailField label="Birthday">
-                <FiCalendar aria-hidden="true" /> {detail.profile.birthday ? formatCommerceDate(detail.profile.birthday) : "Not provided"}
-              </DetailField>
-              <DetailField label="Gender">{displayValue(detail.profile.gender)}</DetailField>
-              <DetailField label="Address" wide>
-                <FiMapPin aria-hidden="true" /> {displayValue(detail.profile.address)}
-              </DetailField>
-              <DetailField label="Bio" wide>
-                <span className={styles.longText}>{displayValue(detail.profile.bio)}</span>
-              </DetailField>
-              {safeLinks.length ? (
-                <DetailField label="Links" wide>
-                  <div className={base.externalLinks}>
-                    {safeLinks.map((item) => (
-                      <a key={item.label} href={item.href} target="_blank" rel="noreferrer noopener">
-                        {item.label} <FiExternalLink aria-hidden="true" />
-                      </a>
-                    ))}
+      <div className={frame.detailLayout}>
+        <div className={frame.main}>
+          <Card title="Profile">
+            {profile ? (
+              <dl className={frame.fields}>
+                <div>
+                  <dt>Full name</dt>
+                  <dd>{profile.fullName}</dd>
+                </div>
+                <div>
+                  <dt>Email</dt>
+                  <dd>{profile.email ? <a href={`mailto:${profile.email}`}>{profile.email}</a> : "—"}</dd>
+                </div>
+                <div>
+                  <dt>Phone</dt>
+                  <dd>{profile.phone ? <a href={`tel:${profile.phone}`}>{profile.phone}</a> : "—"}</dd>
+                </div>
+                <div>
+                  <dt>Birthday</dt>
+                  <dd>{profile.birthday ? formatCommerceDate(profile.birthday) : "—"}</dd>
+                </div>
+                <div>
+                  <dt>Gender</dt>
+                  <dd>{profile.gender || "—"}</dd>
+                </div>
+                <div>
+                  <dt>Profile created</dt>
+                  <dd>{when(profile.createdAt)}</dd>
+                </div>
+                <div className={frame.wide}>
+                  <dt>Address</dt>
+                  <dd>{profile.address || "—"}</dd>
+                </div>
+                <div className={frame.wide}>
+                  <dt>Bio</dt>
+                  <dd className={frame.prose}>{profile.bio || "—"}</dd>
+                </div>
+                {links.length ? (
+                  <div className={frame.wide}>
+                    <dt>Links</dt>
+                    <dd className={frame.badges}>
+                      {links.map((item) => (
+                        <a key={item.label} href={item.href} target="_blank" rel="noreferrer noopener">
+                          {item.label}
+                        </a>
+                      ))}
+                    </dd>
                   </div>
-                </DetailField>
-              ) : null}
-            </dl>
-          ) : (
-            <div className={base.cardEmpty}>No profile is attached to this Publisher account.</div>
-          )}
-        </section>
+                ) : null}
+              </dl>
+            ) : (
+              <p className={frame.muted}>This publisher has no profile.</p>
+            )}
+          </Card>
 
-        <section className={`${base.detailCard} ${base.auditCard}`}>
-          <header>
-            <FiFileText aria-hidden="true" />
-            <div><span className={base.eyebrow}>Terms compliance</span><h2>Accepted Terms</h2></div>
-            <span className={`${styles.complianceSummary} ${detail.acceptedCurrentTerms ? styles.compliant : styles.nonCompliant}`}>
-              {detail.acceptedCurrentTerms ? "Current" : "Review required"}
-            </span>
-          </header>
-          <AcceptedTerms terms={sortedTerms} />
-        </section>
+          <Card title="Accepted terms">
+            {terms.length ? (
+              <ol className={frame.timeline}>
+                {terms.map((term) => (
+                  <li key={`${term.id}-${term.acceptedAt}`}>
+                    <span className={frame.stack}>
+                      <strong>{term.title}</strong>
+                      <span className={frame.sub}>
+                        {TERM_TYPE[term.type] ?? term.type} · version {term.version}
+                      </span>
+                    </span>
+                    <time className={frame.sub} dateTime={term.acceptedAt}>
+                      {when(term.acceptedAt)}
+                    </time>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <EmptyState compact title="No terms accepted" description="This publisher has not accepted any terms." />
+            )}
+          </Card>
+        </div>
+
+        <aside className={frame.side}>
+          <Card title="Publisher account">
+            <dl className={frame.facts}>
+              <div>
+                <dt>Status</dt>
+                <dd>
+                  <PublisherStatusBadge status={detail.status} />
+                </dd>
+              </div>
+              <div>
+                <dt>Activated</dt>
+                <dd>{when(detail.activatedAt)}</dd>
+              </div>
+              <div>
+                <dt>Blocked</dt>
+                <dd>{when(detail.blockedAt)}</dd>
+              </div>
+            </dl>
+          </Card>
+          <Card title="User account">
+            <dl className={frame.facts}>
+              <div>
+                <dt>Username</dt>
+                <dd>@{detail.user.username}</dd>
+              </div>
+              <div>
+                <dt>Status</dt>
+                <dd>
+                  <AdminUserStatusBadge status={detail.user.status} />
+                </dd>
+              </div>
+              <div>
+                <dt>Record</dt>
+                <dd>
+                  <Link to={`/admin/users/${detail.user.id}`} state={{ from: location.pathname }}>
+                    Open user
+                  </Link>
+                </dd>
+              </div>
+            </dl>
+          </Card>
+        </aside>
       </div>
 
       {dialogOpen ? (
@@ -362,15 +292,16 @@ export default function AdminPublisherDetailPage() {
           onVerify={publisher.refetch}
           onSuccess={(nextStatus) => {
             setDialogOpen(false);
-            setAnnouncement(
+            toast.success(
+              nextStatus === "BLOCKED" ? "Publisher blocked" : "Publisher unblocked",
               nextStatus === "BLOCKED"
-                ? "Publisher blocked. Publisher access and the active Publisher role were removed."
-                : "Publisher unblocked. The Publisher role was restored; effective access still depends on the linked User and Terms state.",
+                ? "They no longer have the Publisher role."
+                : "Their Publisher role is back.",
             );
             publisher.refetch();
           }}
         />
       ) : null}
-    </div>
+    </Frame>
   );
 }
