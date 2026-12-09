@@ -1,1091 +1,600 @@
-import { useState, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  MdShield,
-  MdAdd,
-  MdSave,
-  MdSearch,
-  MdSelectAll,
-  MdEdit,
-  MdContentCopy,
-  MdDelete,
-  MdCheckCircle,
-  MdError,
-  MdFilterList,
-  MdCode,
-  MdClose,
-  MdKeyboardArrowDown,
-  MdKeyboardArrowRight,
-} from "react-icons/md";
-import { HiOutlineShieldCheck } from "react-icons/hi";
-import { BsCheckCircleFill } from "react-icons/bs";
-import styles from "./PermissionRolePage.module.css";
+  FiChevronDown,
+  FiChevronRight,
+  FiPlus,
+  FiSave,
+  FiShield,
+  FiTrash2,
+} from "react-icons/fi";
+import {
+  Badge,
+  Button,
+  Card,
+  ConfirmDialog,
+  EmptyState,
+  ErrorState,
+  IconButton,
+  Input,
+  PageHeader,
+  SearchInput,
+  Select,
+  Skeleton,
+  Switch,
+  useToast,
+} from "@/common/components/ui";
 import { permissionRoleApi } from "../api/permissionRoleApi";
+import CreatePermissionDialog from "../components/CreatePermissionDialog";
+import { HTTP_METHODS } from "../components/httpMethods";
+import CreateRoleDialog from "../components/CreateRoleDialog";
+import frame from "../../../components/layout/AdminPage.module.css";
+import styles from "./PermissionRolePage.module.css";
 
-const HTTP_METHODS = [
-  "ALL",
-  "GET",
-  "POST",
-  "PUT",
-  "DELETE",
-  "PATCH",
-  "OPTIONS",
-  "HEAD",
+const METHOD_OPTIONS = [
+  { value: "ALL", label: "Any method" },
+  ...HTTP_METHODS.map((method) => ({ value: method, label: method })),
 ];
 
-const EMPTY_PERMISSION = {
-  name: "",
-  description: "",
-  module: "",
-  path: "",
-  method: "GET",
-  scope: "",
-};
+const METHOD_TONE = { GET: "info", POST: "success", PUT: "warning", PATCH: "warning", DELETE: "danger" };
 
-function getModules(permissions) {
-  return [...new Set(permissions.map((p) => p.module))].sort((a, b) =>
-    a.localeCompare(b),
+const sameSet = (a, b) => a.size === b.size && [...a].every((id) => b.has(id));
+
+const matches = (permission, query) =>
+  [permission.name, permission.path, permission.description, permission.module, permission.method].some(
+    (value) => value?.toLowerCase().includes(query),
   );
-}
 
-// ─── Main component ───────────────────────────────────────────────────────────
+/** Admin: roles on the left, the API permissions of the selected role on the right. */
 export default function PermissionRolePage() {
+  const toast = useToast();
   const [roles, setRoles] = useState([]);
   const [permissions, setPermissions] = useState([]);
+  const [loadState, setLoadState] = useState({ loading: true, error: null });
   const [selectedRoleId, setSelectedRoleId] = useState(null);
   const [assignedIds, setAssignedIds] = useState(new Set());
   const [draftIds, setDraftIds] = useState(new Set());
-  const [loading, setLoading] = useState(true);
+  const [roleLoading, setRoleLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const [roleSearch, setRoleSearch] = useState("");
   const [permFilter, setPermFilter] = useState("");
-  const [activeMethod, setActiveMethod] = useState("ALL");
-  const [showAssignedOnly, setShowAssignedOnly] = useState(false);
-  const [expandedModules, setExpandedModules] = useState(new Set());
+  const [method, setMethod] = useState("ALL");
+  const [assignedOnly, setAssignedOnly] = useState(false);
+  const [expanded, setExpanded] = useState(new Set());
 
-  const [toast, setToast] = useState(null);
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [newRole, setNewRole] = useState({ name: "", description: "" });
-  const [creating, setCreating] = useState(false);
-  const [showPermissionModal, setShowPermissionModal] = useState(false);
-  const [newPermission, setNewPermission] = useState(EMPTY_PERMISSION);
-  const [lockedPermissionModule, setLockedPermissionModule] = useState(false);
-  const [creatingPermission, setCreatingPermission] = useState(false);
-  const [editingPermissionId, setEditingPermissionId] = useState(null);
-  const [permissionEdit, setPermissionEdit] = useState({
-    name: "",
-    description: "",
-  });
-  const [updatingPermission, setUpdatingPermission] = useState(false);
-  const [deletingPermissionId, setDeletingPermissionId] = useState(null);
+  const [creatingRole, setCreatingRole] = useState(false);
+  const [permissionModule, setPermissionModule] = useState(null); // null = closed, "" = any module
+  const [editing, setEditing] = useState(null); // { id, name, description }
+  const [updating, setUpdating] = useState(false);
+  const [confirm, setConfirm] = useState(null); // { kind: "role"|"permission"|"revokeAll", target }
+  const [confirmBusy, setConfirmBusy] = useState(false);
 
-  const fetchInitialData = async () => {
-    try {
-      const [rolesData, permsData] = await Promise.all([
-        permissionRoleApi.getAllRoles(),
-        permissionRoleApi.getAllPermissions(),
-      ]);
+  // State is only set once the requests finish, so this is safe to call from an effect.
+  const fetchAll = useCallback(() => {
+    Promise.all([permissionRoleApi.getAllRoles(), permissionRoleApi.getAllPermissions()])
+      .then(([rolesData, permsData]) => {
+        setRoles(rolesData);
+        setPermissions(permsData);
+        setSelectedRoleId((current) => current ?? rolesData[0]?.id ?? null);
+        setLoadState({ loading: false, error: null });
+      })
+      .catch(() => setLoadState({ loading: false, error: "Roles and permissions could not be loaded." }));
+  }, []);
 
-      setRoles(rolesData);
-      setPermissions(permsData);
+  useEffect(() => {
+    fetchAll();
+  }, [fetchAll]);
 
-      if (rolesData.length > 0) {
-        setSelectedRoleId(rolesData[0].id);
-      }
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoading(false);
-    }
+  const retry = () => {
+    setLoadState({ loading: true, error: null });
+    fetchAll();
   };
 
-  const loadRolePermissions = async () => {
+  useEffect(() => {
+    if (!selectedRoleId) return undefined;
+    let active = true;
+    permissionRoleApi
+      .getRolePermissions(selectedRoleId)
+      .then((ids) => {
+        if (!active) return;
+        setAssignedIds(new Set(ids));
+        setDraftIds(new Set(ids));
+      })
+      .catch(() => active && toast.error("Couldn't load this role's permissions"))
+      .finally(() => active && setRoleLoading(false));
+    return () => {
+      active = false;
+    };
+  }, [selectedRoleId, toast]);
+
+  const selectRole = (roleId) => {
+    if (roleId === selectedRoleId) return;
+    setRoleLoading(true);
     setPermFilter("");
-    setActiveMethod("ALL");
-    setShowAssignedOnly(false);
-    try {
-      const ids = await permissionRoleApi.getRolePermissions(selectedRoleId);
-
-      setAssignedIds(new Set(ids));
-      setDraftIds(new Set(ids));
-    } catch (error) {
-      console.error(error);
-    }
+    setMethod("ALL");
+    setAssignedOnly(false);
+    setEditing(null);
+    setSelectedRoleId(roleId);
   };
 
-  const selectedRole = useMemo(
-    () => roles.find((r) => r.id === selectedRoleId),
-    [roles, selectedRoleId],
-  );
+  const selectedRole = roles.find((role) => role.id === selectedRoleId);
+  const isDirty = !sameSet(draftIds, assignedIds);
 
-  const modules = useMemo(() => getModules(permissions), [permissions]);
+  const filteredRoles = useMemo(() => {
+    const query = roleSearch.trim().toLowerCase();
+    return roles.filter(
+      (role) =>
+        !query || role.name.toLowerCase().includes(query) || role.description?.toLowerCase().includes(query),
+    );
+  }, [roles, roleSearch]);
 
-  const filteredPerms = useMemo(
-    () =>
-      permissions.filter((p) => {
-        if (activeMethod !== "ALL" && p.method !== activeMethod) return false;
-        if (permFilter) {
-          const q = permFilter.toLowerCase();
-          if (
-            !p.name.toLowerCase().includes(q) &&
-            !p.path.toLowerCase().includes(q) &&
-            !p.description.toLowerCase().includes(q) &&
-            !p.module.toLowerCase().includes(q) &&
-            !p.method.toLowerCase().includes(q)
-          )
-            return false;
-        }
-        if (showAssignedOnly && !draftIds.has(p.id)) return false;
-        return true;
-      }),
-    [permissions, activeMethod, permFilter, showAssignedOnly, draftIds],
-  );
-
-  const permissionsByModule = useMemo(() => {
-    const allByModule = new Map(modules.map((module) => [module, []]));
-    const visibleByModule = new Map(modules.map((module) => [module, []]));
-
+  const groups = useMemo(() => {
+    const query = permFilter.trim().toLowerCase();
+    const byModule = new Map();
     permissions.forEach((permission) => {
-      allByModule.get(permission.module)?.push(permission);
+      if (!byModule.has(permission.module)) byModule.set(permission.module, { all: [], visible: [] });
+      const group = byModule.get(permission.module);
+      group.all.push(permission);
+      const visible =
+        (method === "ALL" || permission.method === method) &&
+        (!query || matches(permission, query)) &&
+        (!assignedOnly || draftIds.has(permission.id));
+      if (visible) group.visible.push(permission);
     });
-    filteredPerms.forEach((permission) => {
-      visibleByModule.get(permission.module)?.push(permission);
-    });
+    return [...byModule.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .filter(([, group]) => group.visible.length > 0);
+  }, [permissions, permFilter, method, assignedOnly, draftIds]);
+  const filtering = Boolean(permFilter.trim()) || method !== "ALL" || assignedOnly;
 
-    return modules
-      .map((module) => [
-        module,
-        {
-          all: allByModule.get(module),
-          visible: visibleByModule.get(module),
-        },
-      ])
-      .filter(([, modulePermissions]) => modulePermissions.visible.length > 0);
-  }, [filteredPerms, modules, permissions]);
-
-  const filteredRoles = useMemo(
-    () =>
-      roles.filter(
-        (r) =>
-          !roleSearch ||
-          r.name.toLowerCase().includes(roleSearch.toLowerCase()) ||
-          r.description?.toLowerCase().includes(roleSearch.toLowerCase()),
-      ),
-    [roles, roleSearch],
-  );
-
-  const isDirty = useMemo(() => {
-    if (draftIds.size !== assignedIds.size) return true;
-    for (const id of draftIds) if (!assignedIds.has(id)) return true;
-    return false;
-  }, [draftIds, assignedIds]);
-
-  const togglePermission = (id) => {
-    setDraftIds((prev) => {
-      const next = new Set(prev);
-      next.has(id) ? next.delete(id) : next.add(id);
-      return next;
-    });
-  };
-
-  const grantModulePermissions = (modulePermissions) =>
-    setDraftIds((prev) => {
-      const next = new Set(prev);
-      modulePermissions.forEach((permission) => next.add(permission.id));
+  const updateDraft = (ids, add) =>
+    setDraftIds((current) => {
+      const next = new Set(current);
+      ids.forEach((id) => (add ? next.add(id) : next.delete(id)));
       return next;
     });
 
-  const revokeModulePermissions = (modulePermissions) =>
-    setDraftIds((prev) => {
-      const next = new Set(prev);
-      modulePermissions.forEach((permission) => next.delete(permission.id));
+  const toggleModule = (module) =>
+    setExpanded((current) => {
+      const next = new Set(current);
+      if (next.has(module)) next.delete(module);
+      else next.add(module);
       return next;
     });
 
-  const toggleModule = (module) => {
-    setExpandedModules((prev) => {
-      const next = new Set(prev);
-      next.has(module) ? next.delete(module) : next.add(module);
-      return next;
-    });
-  };
-
-  const handleSave = async ({ agreeRevokeAll = false }) => {
-    if (draftIds.size === 0 && !agreeRevokeAll) {
-      setShowRevokeConfirm(true);
-      return;
-    }
+  const save = async () => {
     if (!selectedRoleId || !isDirty) return;
     setSaving(true);
     try {
-      await permissionRoleApi.saveRolePermissions(selectedRoleId, [
-        ...draftIds,
-      ]);
+      await permissionRoleApi.saveRolePermissions(selectedRoleId, [...draftIds]);
       setAssignedIds(new Set(draftIds));
-      setRoles((prev) =>
-        prev.map((r) =>
-          r.id === selectedRoleId
-            ? { ...r, permissionCount: draftIds.size }
-            : r,
-        ),
+      setRoles((current) =>
+        current.map((role) => (role.id === selectedRoleId ? { ...role, permissionCount: draftIds.size } : role)),
       );
-      showToast("success", "Changes saved successfully.");
+      toast.success("Permissions saved", `${selectedRole?.name} now has ${draftIds.size}.`);
     } catch {
-      showToast("error", "Failed to save changes. Please try again.");
+      toast.error("Couldn't save", "Try again.");
     } finally {
       setSaving(false);
     }
   };
 
-  const handleCreateRole = async () => {
-    if (!newRole.name.trim()) return;
-    setCreating(true);
+  const requestSave = () => {
+    if (draftIds.size === 0) setConfirm({ kind: "revokeAll" });
+    else save();
+  };
+
+  const createRole = async (role) => {
     try {
-      const createdId = await permissionRoleApi.createRole(newRole);
-      setRoles((prev) => [...prev, { id: createdId, ...newRole }]);
-      showToast("success", `Role "${newRole.name}" created.`);
+      const id = await permissionRoleApi.createRole(role);
+      setRoles((current) => [...current, { id, ...role, permissionCount: 0 }]);
+      setCreatingRole(false);
+      selectRole(id);
+      toast.success("Role created", role.name);
+      return true;
     } catch {
-      showToast("error", `Failed to create role. Please try again.`);
-    } finally {
-      setCreating(false);
-      setShowCreateModal(false);
-      setNewRole({ name: "", description: "" });
+      toast.error("Couldn't create the role", "Try again.");
+      return false;
     }
   };
 
-  const openPermissionModal = (module = "") => {
-    setNewPermission({ ...EMPTY_PERMISSION, module });
-    setLockedPermissionModule(Boolean(module));
-    setShowPermissionModal(true);
-  };
-
-  const closePermissionModal = () => {
-    if (creatingPermission) return;
-    setShowPermissionModal(false);
-    setNewPermission(EMPTY_PERMISSION);
-    setLockedPermissionModule(false);
-  };
-
-  const handleCreatePermission = async () => {
-    const permission = {
-      ...newPermission,
-      name: newPermission.name.trim(),
-      description: newPermission.description.trim(),
-      module: newPermission.module.trim(),
-      path: newPermission.path.trim(),
-      scope: newPermission.scope || null,
-    };
-
-    if (
-      !permission.name ||
-      !permission.description ||
-      !permission.module ||
-      !permission.path
-    )
-      return;
-
-    setCreatingPermission(true);
+  const createPermission = async (permission) => {
     try {
-      const createdId = await permissionRoleApi.createPermission(permission);
-      setPermissions((prev) => [...prev, { id: createdId, ...permission }]);
-      setExpandedModules((prev) => new Set(prev).add(permission.module));
-      showToast("success", `Permission "${permission.name}" created.`);
-      setShowPermissionModal(false);
-      setNewPermission(EMPTY_PERMISSION);
-      setLockedPermissionModule(false);
+      const id = await permissionRoleApi.createPermission(permission);
+      setPermissions((current) => [...current, { id, ...permission }]);
+      setExpanded((current) => new Set(current).add(permission.module));
+      setPermissionModule(null);
+      toast.success("Permission created", permission.name);
+      return true;
     } catch {
-      showToast("error", "Failed to create permission. Please try again.");
-    } finally {
-      setCreatingPermission(false);
+      toast.error("Couldn't create the permission", "Try again.");
+      return false;
     }
   };
 
-  const startEditingPermission = (permission) => {
-    setEditingPermissionId(permission.id);
-    setPermissionEdit({
-      name: permission.name,
-      description: permission.description,
-    });
-  };
-
-  const cancelEditingPermission = () => {
-    if (updatingPermission) return;
-    setEditingPermissionId(null);
-    setPermissionEdit({ name: "", description: "" });
-  };
-
-  const handleUpdatePermission = async (permissionId) => {
-    const data = {
-      name: permissionEdit.name.trim(),
-      description: permissionEdit.description.trim(),
-    };
+  const saveEdit = async () => {
+    const data = { name: editing.name.trim(), description: editing.description.trim() };
     if (!data.name || !data.description) return;
-
-    setUpdatingPermission(true);
+    setUpdating(true);
     try {
-      await permissionRoleApi.updatePermission(permissionId, data);
-      setPermissions((prev) =>
-        prev.map((permission) =>
-          permission.id === permissionId
-            ? { ...permission, ...data }
-            : permission,
-        ),
-      );
-      setEditingPermissionId(null);
-      setPermissionEdit({ name: "", description: "" });
-      showToast("success", "Permission updated successfully.");
+      await permissionRoleApi.updatePermission(editing.id, data);
+      setPermissions((current) => current.map((p) => (p.id === editing.id ? { ...p, ...data } : p)));
+      setEditing(null);
+      toast.success("Permission updated");
     } catch {
-      showToast("error", "Failed to update permission. Please try again.");
+      toast.error("Couldn't update the permission", "Try again.");
     } finally {
-      setUpdatingPermission(false);
+      setUpdating(false);
     }
   };
 
-  const handleDeletePermission = async (permission) => {
-    if (
-      !window.confirm(
-        `Delete permission "${permission.name}"? This will remove it from every role.`,
-      )
-    )
+  const runConfirm = async () => {
+    if (confirm.kind === "revokeAll") {
+      setConfirm(null);
+      save();
       return;
-
-    setDeletingPermissionId(permission.id);
+    }
+    setConfirmBusy(true);
     try {
-      await permissionRoleApi.deletePermission(permission.id);
-      setPermissions((prev) =>
-        prev.filter((item) => item.id !== permission.id),
-      );
-      setAssignedIds((prev) => {
-        const next = new Set(prev);
-        next.delete(permission.id);
-        return next;
-      });
-      setDraftIds((prev) => {
-        const next = new Set(prev);
-        next.delete(permission.id);
-        return next;
-      });
-      if (editingPermissionId === permission.id) cancelEditingPermission();
-      showToast("success", `Permission "${permission.name}" deleted.`);
+      if (confirm.kind === "role") {
+        await permissionRoleApi.deleteRole(confirm.target.id);
+        const rest = roles.filter((role) => role.id !== confirm.target.id);
+        setRoles(rest);
+        if (selectedRoleId === confirm.target.id) {
+          setSelectedRoleId(rest[0]?.id ?? null);
+          setRoleLoading(Boolean(rest[0]));
+        }
+        toast.success("Role deleted", confirm.target.name);
+      } else {
+        const id = confirm.target.id;
+        await permissionRoleApi.deletePermission(id);
+        setPermissions((current) => current.filter((p) => p.id !== id));
+        setAssignedIds((current) => new Set([...current].filter((x) => x !== id)));
+        setDraftIds((current) => new Set([...current].filter((x) => x !== id)));
+        toast.success("Permission deleted", confirm.target.name);
+      }
+      setConfirm(null);
     } catch {
-      showToast("error", "Failed to delete permission. Please try again.");
+      toast.error("Couldn't delete", "Try again.");
     } finally {
-      setDeletingPermissionId(null);
+      setConfirmBusy(false);
     }
   };
 
-  const handleDeleteRole = async (roleId) => {
-    try {
-      await permissionRoleApi.deleteRole(roleId);
-      setRoles((prev) => prev.filter((r) => r.id !== roleId));
-      showToast("success", `Role deleted successfully.`);
-    } catch {
-      showToast("error", "Failed to delete role. Please try again.");
-    }
-  };
+  const header = (
+    <PageHeader
+      title="Roles & permissions"
+      description="Pick a role, tick the API permissions it should have, then save."
+      actions={
+        <>
+          <Button variant="secondary" leftIcon={<FiPlus />} onClick={() => setPermissionModule("")}>
+            New permission
+          </Button>
+          <Button leftIcon={<FiPlus />} onClick={() => setCreatingRole(true)}>
+            New role
+          </Button>
+        </>
+      }
+    />
+  );
 
-  const showToast = (type, msg) => {
-    setToast({ type, msg });
-    setTimeout(() => setToast(null), 3500);
-  };
-
-  useEffect(() => {
-    fetchInitialData();
-  }, []);
-
-  useEffect(() => {
-    if (!selectedRoleId) return;
-
-    loadRolePermissions();
-  }, [selectedRoleId]);
-
-  if (loading) {
+  if (loadState.loading || loadState.error) {
     return (
-      <div className={styles.page}>
-        <div className={styles.loadingState}>
-          <p>Loading roles &amp; permissions…</p>
+      <div className={frame.page}>
+        <div className={frame.inner}>
+          {header}
+          {loadState.error ? (
+            <ErrorState title="Unable to load" message={loadState.error} onRetry={retry} />
+          ) : (
+            <div className={styles.layout}>
+              <Skeleton height={320} />
+              <Skeleton height={320} />
+            </div>
+          )}
         </div>
       </div>
     );
   }
 
   return (
-    <div className={styles.page}>
-      {/* Page Header */}
-      <div className={styles.pageHeader}>
-        <div className={styles.pageHeaderLeft}>
-          <h1>Roles &amp; Permissions Matrix</h1>
-        </div>
-        <div className={styles.pageHeaderActions}>
-          <button
-            className={styles.btnOutline}
-            onClick={() => setShowCreateModal(true)}
-          >
-            <MdAdd size={14} />
-            Create New Role
-          </button>
-          <button
-            className={styles.btnOutline}
-            onClick={() => openPermissionModal()}
-          >
-            <MdCode size={14} />
-            Define API Permission
-          </button>
-        </div>
-      </div>
+    <div className={frame.page}>
+      <div className={frame.inner}>
+        {header}
 
-      {/* Two-column body */}
-      <div className={styles.contentBody}>
-        {/* ── Left: Roles ── */}
-        <div className={styles.rolesPanel}>
-          <div className={styles.rolesPanelHeader}>
-            <div className={styles.rolesPanelTitle}>
-              <HiOutlineShieldCheck size={14} />
-              System Roles
-              <span className={styles.roleBadge}>{roles.length}</span>
+        <div className={styles.layout}>
+          <Card padding="none" className={styles.rolesCard}>
+            <div className={styles.rolesHead}>
+              <strong>Roles</strong>
+              <span className={frame.sub}>{roles.length}</span>
             </div>
-            <button
-              className={styles.addRoleBtn}
-              title="Add role"
-              onClick={() => setShowCreateModal(true)}
-            >
-              <MdAdd size={13} />
-            </button>
-          </div>
-
-          <div className={styles.searchBox}>
-            <MdSearch className={styles.searchIcon} />
-            <input
-              type="text"
-              placeholder="Search roles (Ctrl+K)…"
-              value={roleSearch}
-              onChange={(e) => setRoleSearch(e.target.value)}
-            />
-          </div>
-
-          <div className={styles.rolesList}>
-            {filteredRoles.map((role) => {
-              const isActive = role.id === selectedRoleId;
-              const count = isActive ? draftIds.size : role.permissionCount;
-              const isAll =
-                role.totalPermissions && count === role.totalPermissions;
-              return (
-                <div
-                  key={role.id}
-                  className={`${styles.roleItem} ${isActive ? styles.active : ""}`}
-                  onClick={() => setSelectedRoleId(role.id)}
-                >
-                  <div className={styles.roleItemTop}>
-                    <div className={styles.roleItemName}>
-                      <MdShield size={13} />
-                      {role.name}
-                      {isActive && (
-                        <span className={styles.selectedBadge}>Selected</span>
-                      )}
-                    </div>
-                    <span className={styles.statusActiveBadge}>
-                      <span
-                        style={{
-                          width: 5,
-                          height: 5,
-                          borderRadius: "50%",
-                          background: "var(--color-success)",
-                          display: "inline-block",
-                        }}
-                      />
-                      Active
-                    </span>
-                  </div>
-                  <div className={styles.roleItemDesc}>{role.description}</div>
-                  <div className={styles.roleItemMeta}>
-                    <span>
-                      <span
-                        className={isAll ? styles.allGranted : styles.permCount}
-                      >
-                        {count}
-                      </span>
-                      {role.totalPermissions ? `/${role.totalPermissions}` : ""}{" "}
-                      {isAll ? "All Granted" : "Permissions"}
-                    </span>
-                    <span>
-                      {role.accountCount ?? 0}{" "}
-                      {role.accountCount === 2 ? "Core Accounts" : "Accounts"}
-                    </span>
-                  </div>
-                  <div className={styles.roleActions}>
-                    <button
-                      className={styles.roleActionBtn}
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <MdEdit size={10} /> Edit Role
-                    </button>
-                    <button
-                      className={styles.roleActionBtn}
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <MdContentCopy size={10} /> Clone
-                    </button>
-                    <button
-                      className={`${styles.roleActionBtn} ${styles.danger}`}
-                      onClick={() => handleDeleteRole(role.id)}
-                    >
-                      <MdDelete size={10} /> Delete
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* ── Right: Permissions ── */}
-        <div className={styles.permissionsPanel}>
-          {/* Panel header row */}
-          <div className={styles.permPanelHeader}>
-            <div>
-              <div className={styles.roleTitleRow}>
-                <h2>Role: {selectedRole?.name}</h2>
-                {selectedRole?.description && (
-                  <span className={styles.roleTitleBadge}>
-                    {selectedRole.description}
-                  </span>
-                )}
-              </div>
-              <div className={styles.statusRow}>
-                <span className={styles.statusPill}>
-                  <span className={styles.statusDot} />
-                  Status: Active
-                </span>
-                <span className={styles.permEnabledLabel}>
-                  <BsCheckCircleFill size={12} color="var(--color-success)" />
-                  <strong>{draftIds.size}</strong>
-                  {permissions.length > 0 ? `/${permissions.length}` : ""}{" "}
-                  Permissions Enabled
-                </span>
-              </div>
+            <div className={styles.rolesSearch}>
+              <SearchInput
+                label="Search roles"
+                placeholder="Search roles"
+                value={roleSearch}
+                onChange={(event) => setRoleSearch(event.target.value)}
+              />
             </div>
-            <button
-              className={styles.saveBtn}
-              onClick={handleSave}
-              disabled={!isDirty || saving}
-            >
-              <MdSave size={14} />
-              {saving ? "Saving…" : "Save Changes"}
-            </button>
-          </div>
-
-          {/* Toolbar */}
-          <div className={styles.toolbar}>
-            {/* Filter + toggle */}
-            <div className={styles.toolbarTop}>
-              <div className={styles.filterWrapper}>
-                <MdFilterList className={styles.filterIcon} />
-                <input
-                  className={styles.filterInput}
-                  type="text"
-                  placeholder="Filter permissions by name, path or method (/api/v1/…)"
-                  value={permFilter}
-                  onChange={(e) => setPermFilter(e.target.value)}
-                />
-              </div>
-              <label className={styles.toggleLabel}>
-                <span className={styles.toggle}>
-                  <input
-                    type="checkbox"
-                    checked={showAssignedOnly}
-                    onChange={(e) => setShowAssignedOnly(e.target.checked)}
-                  />
-                  <span className={styles.toggleSlider} />
-                </span>
-                Show Assigned Only
-              </label>
-            </div>
-
-            {/* Method filter */}
-            <div className={styles.methodsRow}>
-              <span className={styles.tabRowLabel}>Method:</span>
-              {HTTP_METHODS.map((m) => (
-                <button
-                  key={m}
-                  className={`${styles.methodTab} ${activeMethod === m ? styles.activeMethod : ""}`}
-                  onClick={() => setActiveMethod(m)}
-                >
-                  {m}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Permissions grouped by module */}
-          <div className={styles.modulesList}>
-            {permissionsByModule.length === 0 ? (
-              <div className={styles.emptyPermissions}>
-                No permissions match the current filter.
-              </div>
-            ) : (
-              permissionsByModule.map(([module, modulePermissions]) => {
-                const isExpanded = expandedModules.has(module);
-                const assignedCount = modulePermissions.all.filter(
-                  (permission) => draftIds.has(permission.id),
-                ).length;
-                const allChecked =
-                  modulePermissions.all.length > 0 &&
-                  assignedCount === modulePermissions.all.length;
-                const hasAssignedPermissions = assignedCount > 0;
-                const assignedPercentage = modulePermissions.all.length
-                  ? (assignedCount / modulePermissions.all.length) * 100
-                  : 0;
-
+            <ul className={styles.roleList}>
+              {filteredRoles.map((role) => {
+                const active = role.id === selectedRoleId;
+                const count = active ? draftIds.size : role.permissionCount;
                 return (
-                  <section className={styles.moduleSection} key={module}>
-                    <div className={styles.moduleHeader}>
-                      <button
-                        className={styles.moduleToggle}
-                        onClick={() => toggleModule(module)}
-                        aria-expanded={isExpanded}
-                      >
-                        {isExpanded ? (
-                          <MdKeyboardArrowDown size={19} />
-                        ) : (
-                          <MdKeyboardArrowRight size={19} />
-                        )}
-                        <span className={styles.moduleName}>{module}</span>
-                      </button>
-                      <div className={styles.moduleAssignmentSummary}>
-                        <span className={styles.moduleCount}>
-                          {assignedCount}/{modulePermissions.all.length}{" "}
-                          assigned
-                        </span>
-                        <span className={styles.moduleProgress}>
-                          <span
-                            className={styles.moduleProgressValue}
-                            style={{ width: `${assignedPercentage}%` }}
-                          />
-                        </span>
-                      </div>
-                      <div className={styles.moduleActions}>
-                        <button
-                          className={styles.moduleActionBtn}
-                          onClick={() =>
-                            grantModulePermissions(modulePermissions.all)
-                          }
-                          disabled={allChecked}
-                        >
-                          <MdSelectAll size={14} /> Grant all
-                        </button>
-                        <button
-                          className={`${styles.moduleActionBtn} ${styles.revoke}`}
-                          onClick={() =>
-                            revokeModulePermissions(modulePermissions.all)
-                          }
-                          disabled={!hasAssignedPermissions}
-                        >
-                          <MdClose size={13} /> Revoke all
-                        </button>
-                        <button
-                          className={styles.addPermissionBtn}
-                          onClick={() => openPermissionModal(module)}
-                        >
-                          <MdAdd size={14} /> Add Permission
-                        </button>
-                      </div>
-                    </div>
+                  <li key={role.id} className={active ? styles.roleActive : undefined}>
+                    <button type="button" className={styles.roleButton} onClick={() => selectRole(role.id)}>
+                      <span className={styles.roleName}>
+                        <FiShield aria-hidden="true" />
+                        {role.name}
+                      </span>
+                      {role.description ? <span className={frame.sub}>{role.description}</span> : null}
+                      <span className={frame.sub}>
+                        {count ?? 0} permission{count === 1 ? "" : "s"}
+                        {role.accountCount != null ? ` · ${role.accountCount} account${role.accountCount === 1 ? "" : "s"}` : ""}
+                      </span>
+                    </button>
+                    <IconButton
+                      label={`Delete ${role.name}`}
+                      size="sm"
+                      variant="ghost"
+                      className={styles.roleDelete}
+                      onClick={() => setConfirm({ kind: "role", target: role })}
+                      icon={<FiTrash2 />}
+                    />
+                  </li>
+                );
+              })}
+              {filteredRoles.length === 0 ? <li className={styles.noRoles}>No roles match.</li> : null}
+            </ul>
+          </Card>
 
-                    {isExpanded && (
-                      <div className={styles.moduleTableWrapper}>
-                        <table className={styles.table}>
-                          <thead>
-                            <tr>
-                              <th>
-                                <input
-                                  type="checkbox"
-                                  className={styles.checkbox}
-                                  checked={
-                                    modulePermissions.visible.length > 0 &&
-                                    modulePermissions.visible.every(
-                                      (permission) =>
-                                        draftIds.has(permission.id),
-                                    )
-                                  }
-                                  ref={(element) => {
-                                    if (element)
-                                      element.indeterminate =
-                                        modulePermissions.visible.some(
-                                          (permission) =>
-                                            draftIds.has(permission.id),
-                                        ) &&
-                                        !modulePermissions.visible.every(
-                                          (permission) =>
-                                            draftIds.has(permission.id),
-                                        );
-                                  }}
-                                  onChange={(event) => {
-                                    if (event.target.checked)
-                                      grantModulePermissions(
-                                        modulePermissions.visible,
-                                      );
-                                    else
-                                      revokeModulePermissions(
-                                        modulePermissions.visible,
-                                      );
-                                  }}
-                                />
-                              </th>
-                              <th>Name</th>
-                              <th>Module</th>
-                              <th>Method</th>
-                              <th>Path</th>
-                              <th>Scope</th>
-                              <th>Description</th>
-                              <th>Actions</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {modulePermissions.visible.map((permission) => {
-                              const isEditing =
-                                editingPermissionId === permission.id;
-                              const isDeleting =
-                                deletingPermissionId === permission.id;
+          <Card padding="none" className={styles.matrix}>
+            {selectedRole ? (
+              <>
+                <div className={styles.matrixHead}>
+                  <div className={frame.stack}>
+                    <h2 className={styles.roleTitle}>{selectedRole.name}</h2>
+                    <span className={frame.sub}>
+                      {draftIds.size} of {permissions.length} permissions
+                      {isDirty ? " · unsaved changes" : ""}
+                    </span>
+                  </div>
+                  <span className={frame.badges}>
+                    {isDirty ? (
+                      <Button variant="ghost" onClick={() => setDraftIds(new Set(assignedIds))} disabled={saving}>
+                        Undo changes
+                      </Button>
+                    ) : null}
+                    <Button leftIcon={<FiSave />} onClick={requestSave} disabled={!isDirty} loading={saving}>
+                      Save
+                    </Button>
+                  </span>
+                </div>
 
-                              return (
-                                <tr key={permission.id}>
-                                  <td>
+                <div className={styles.matrixTools}>
+                  <div className={frame.grow}>
+                    <SearchInput
+                      label="Filter permissions"
+                      placeholder="Name, path or module"
+                      value={permFilter}
+                      onChange={(event) => setPermFilter(event.target.value)}
+                    />
+                  </div>
+                  <Select
+                    aria-label="Method"
+                    value={method}
+                    options={METHOD_OPTIONS}
+                    onChange={(event) => setMethod(event.target.value)}
+                  />
+                  <Switch label="Ticked only" checked={assignedOnly} onChange={setAssignedOnly} />
+                </div>
+
+                {roleLoading ? (
+                  <div className={styles.matrixBody}>
+                    <Skeleton height={48} />
+                    <Skeleton height={48} />
+                    <Skeleton height={48} />
+                  </div>
+                ) : groups.length === 0 ? (
+                  <EmptyState
+                    compact
+                    title={filtering ? "No permissions match" : "No permissions yet"}
+                    description={filtering ? "Change the filters." : "Create the first permission."}
+                  />
+                ) : (
+                  <div className={styles.matrixBody}>
+                    {groups.map(([module, group]) => {
+                      const open = expanded.has(module) || filtering;
+                      const ticked = group.all.filter((p) => draftIds.has(p.id)).length;
+                      return (
+                        <section key={module} className={styles.module}>
+                          <div className={styles.moduleHead}>
+                            <button
+                              type="button"
+                              className={styles.moduleToggle}
+                              aria-expanded={open}
+                              onClick={() => toggleModule(module)}
+                            >
+                              {open ? <FiChevronDown aria-hidden="true" /> : <FiChevronRight aria-hidden="true" />}
+                              <strong>{module}</strong>
+                              <span className={frame.sub}>
+                                {ticked}/{group.all.length}
+                              </span>
+                              <span className={styles.meter} aria-hidden="true">
+                                <span style={{ width: `${(ticked / group.all.length) * 100}%` }} />
+                              </span>
+                            </button>
+                            <span className={styles.moduleActions}>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => updateDraft(group.all.map((p) => p.id), true)}
+                                disabled={ticked === group.all.length}
+                              >
+                                Tick all
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => updateDraft(group.all.map((p) => p.id), false)}
+                                disabled={ticked === 0}
+                              >
+                                Clear
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                leftIcon={<FiPlus />}
+                                onClick={() => setPermissionModule(module)}
+                              >
+                                Add
+                              </Button>
+                            </span>
+                          </div>
+
+                          {open ? (
+                            <ul className={styles.permList}>
+                              {group.visible.map((permission) => {
+                                const isEditing = editing?.id === permission.id;
+                                return (
+                                  <li key={permission.id} className={styles.perm}>
                                     <input
                                       type="checkbox"
-                                      className={styles.checkbox}
+                                      className={styles.check}
                                       checked={draftIds.has(permission.id)}
                                       onChange={() =>
-                                        togglePermission(permission.id)
+                                        updateDraft([permission.id], !draftIds.has(permission.id))
                                       }
+                                      aria-label={`Allow ${permission.name}`}
                                     />
-                                  </td>
-                                  <td className={styles.permissionNameCell}>
                                     {isEditing ? (
-                                      <input
-                                        className={styles.inlineEditInput}
-                                        value={permissionEdit.name}
-                                        onChange={(event) =>
-                                          setPermissionEdit((prev) => ({
-                                            ...prev,
-                                            name: event.target.value,
-                                          }))
-                                        }
-                                        autoFocus
-                                      />
+                                      <div className={styles.editFields}>
+                                        <Input
+                                          aria-label="Name"
+                                          value={editing.name}
+                                          onChange={(event) => setEditing({ ...editing, name: event.target.value })}
+                                          autoFocus
+                                        />
+                                        <Input
+                                          aria-label="Description"
+                                          value={editing.description}
+                                          onChange={(event) =>
+                                            setEditing({ ...editing, description: event.target.value })
+                                          }
+                                          onKeyDown={(event) => {
+                                            if (event.key === "Enter") saveEdit();
+                                            if (event.key === "Escape") setEditing(null);
+                                          }}
+                                        />
+                                      </div>
                                     ) : (
-                                      permission.name
+                                      <div className={styles.permText}>
+                                        <span className={styles.permName}>
+                                          {permission.name}
+                                          {permission.scope ? <Badge tone="neutral">Own only</Badge> : null}
+                                        </span>
+                                        <span className={styles.endpoint}>
+                                          <Badge tone={METHOD_TONE[permission.method] ?? "neutral"}>
+                                            {permission.method}
+                                          </Badge>
+                                          <code>{permission.path}</code>
+                                        </span>
+                                        <span className={frame.sub}>{permission.description}</span>
+                                      </div>
                                     )}
-                                  </td>
-                                  <td>
-                                    <span className={styles.moduleBadge}>
-                                      {permission.module}
-                                    </span>
-                                  </td>
-                                  <td>
-                                    <span
-                                      className={`${styles.methodBadge} ${styles[permission.method]}`}
-                                    >
-                                      {permission.method}
-                                    </span>
-                                  </td>
-                                  <td>
-                                    <span className={styles.pathMain}>
-                                      {permission.path}
-                                    </span>
-                                  </td>
-                                  <td>
-                                    <span className={styles.scopeBadge}>
-                                      {permission.scope || "—"}
-                                    </span>
-                                  </td>
-                                  <td className={styles.descriptionCell}>
-                                    {isEditing ? (
-                                      <input
-                                        className={styles.inlineEditInput}
-                                        value={permissionEdit.description}
-                                        onChange={(event) =>
-                                          setPermissionEdit((prev) => ({
-                                            ...prev,
-                                            description: event.target.value,
-                                          }))
-                                        }
-                                        onKeyDown={(event) => {
-                                          if (event.key === "Enter")
-                                            handleUpdatePermission(
-                                              permission.id,
-                                            );
-                                          if (event.key === "Escape")
-                                            cancelEditingPermission();
-                                        }}
-                                      />
-                                    ) : (
-                                      permission.description
-                                    )}
-                                  </td>
-                                  <td>
-                                    <div className={styles.permissionActions}>
+                                    <span className={styles.permActions}>
                                       {isEditing ? (
                                         <>
-                                          <button
-                                            className={styles.inlineSaveBtn}
-                                            onClick={() =>
-                                              handleUpdatePermission(
-                                                permission.id,
-                                              )
-                                            }
-                                            disabled={
-                                              updatingPermission ||
-                                              !permissionEdit.name.trim() ||
-                                              !permissionEdit.description.trim()
-                                            }
+                                          <Button
+                                            size="sm"
+                                            onClick={saveEdit}
+                                            loading={updating}
+                                            disabled={!editing.name.trim() || !editing.description.trim()}
                                           >
-                                            <MdSave size={13} /> Save
-                                          </button>
-                                          <button
-                                            className={styles.inlineCancelBtn}
-                                            onClick={cancelEditingPermission}
-                                            disabled={updatingPermission}
-                                          >
-                                            <MdClose size={13} /> Cancel
-                                          </button>
+                                            Save
+                                          </Button>
+                                          <Button size="sm" variant="ghost" onClick={() => setEditing(null)} disabled={updating}>
+                                            Cancel
+                                          </Button>
                                         </>
                                       ) : (
                                         <>
-                                          <button
-                                            className={styles.inlineUpdateBtn}
+                                          <Button
+                                            size="sm"
+                                            variant="ghost"
+                                            disabled={Boolean(editing)}
                                             onClick={() =>
-                                              startEditingPermission(permission)
-                                            }
-                                            disabled={
-                                              Boolean(editingPermissionId) ||
-                                              Boolean(deletingPermissionId)
+                                              setEditing({
+                                                id: permission.id,
+                                                name: permission.name,
+                                                description: permission.description,
+                                              })
                                             }
                                           >
-                                            <MdEdit size={13} /> Update
-                                          </button>
-                                          <button
-                                            className={styles.inlineDeleteBtn}
-                                            onClick={() =>
-                                              handleDeletePermission(permission)
-                                            }
-                                            disabled={
-                                              Boolean(editingPermissionId) ||
-                                              Boolean(deletingPermissionId)
-                                            }
-                                          >
-                                            <MdDelete size={13} />
-                                            {isDeleting
-                                              ? "Deleting…"
-                                              : "Delete"}
-                                          </button>
+                                            Edit
+                                          </Button>
+                                          <IconButton
+                                            label={`Delete ${permission.name}`}
+                                            size="sm"
+                                            variant="ghost"
+                                            disabled={Boolean(editing)}
+                                            onClick={() => setConfirm({ kind: "permission", target: permission })}
+                                            icon={<FiTrash2 />}
+                                          />
                                         </>
                                       )}
-                                    </div>
-                                  </td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
-                  </section>
-                );
-              })
+                                    </span>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          ) : null}
+                        </section>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
+            ) : (
+              <EmptyState
+                icon={<FiShield />}
+                title="No role selected"
+                description="Create a role to start assigning permissions."
+              />
             )}
-          </div>
+          </Card>
         </div>
       </div>
 
-      {/* Create Role Modal */}
-      {showCreateModal && (
-        <div
-          className={styles.modalOverlay}
-          onClick={() => setShowCreateModal(false)}
-        >
-          <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
-            <h3>
-              <MdAdd size={17} /> Create New Role
-            </h3>
-            <div className={styles.modalField}>
-              <label>Role Name *</label>
-              <input
-                type="text"
-                placeholder="e.g. MODERATOR"
-                value={newRole.name}
-                onChange={(e) =>
-                  setNewRole((p) => ({ ...p, name: e.target.value }))
-                }
-                autoFocus
-              />
-            </div>
-            <div className={styles.modalField}>
-              <label>Description</label>
-              <textarea
-                rows={3}
-                placeholder="Describe what this role can do…"
-                value={newRole.description}
-                onChange={(e) =>
-                  setNewRole((p) => ({ ...p, description: e.target.value }))
-                }
-              />
-            </div>
-            <div className={styles.modalActions}>
-              <button
-                className={styles.btnOutline}
-                onClick={() => setShowCreateModal(false)}
-              >
-                Cancel
-              </button>
-              <button
-                className={styles.btnPrimary}
-                onClick={handleCreateRole}
-                disabled={!newRole.name.trim() || creating}
-              >
-                {creating ? "Creating…" : "Create Role"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Create Permission Modal */}
-      {showPermissionModal && (
-        <div className={styles.modalOverlay} onClick={closePermissionModal}>
-          <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
-            <h3>
-              <MdAdd size={17} /> Create API Permission
-            </h3>
-            <div className={styles.modalField}>
-              <label>Module *</label>
-              <input
-                type="text"
-                placeholder="e.g. PROJECT"
-                value={newPermission.module}
-                readOnly={lockedPermissionModule}
-                onChange={(e) =>
-                  setNewPermission((prev) => ({
-                    ...prev,
-                    module: e.target.value,
-                  }))
-                }
-              />
-            </div>
-            <div className={styles.modalField}>
-              <label>Permission Name *</label>
-              <input
-                type="text"
-                placeholder="e.g. List projects"
-                value={newPermission.name}
-                onChange={(e) =>
-                  setNewPermission((prev) => ({
-                    ...prev,
-                    name: e.target.value,
-                  }))
-                }
-                autoFocus
-              />
-            </div>
-            <div className={styles.modalFieldRow}>
-              <div className={styles.modalField}>
-                <label>Method *</label>
-                <select
-                  value={newPermission.method}
-                  onChange={(e) =>
-                    setNewPermission((prev) => ({
-                      ...prev,
-                      method: e.target.value,
-                    }))
-                  }
-                >
-                  {HTTP_METHODS.slice(1).map((method) => (
-                    <option value={method} key={method}>
-                      {method}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className={styles.modalField}>
-                <label>Scope</label>
-                <select
-                  value={newPermission.scope}
-                  onChange={(e) =>
-                    setNewPermission((prev) => ({
-                      ...prev,
-                      scope: e.target.value,
-                    }))
-                  }
-                >
-                  <option value="">None</option>
-                  <option value="OWN">OWN</option>
-                </select>
-              </div>
-            </div>
-            <div className={styles.modalField}>
-              <label>Path *</label>
-              <input
-                type="text"
-                placeholder="e.g. /projects"
-                value={newPermission.path}
-                onChange={(e) =>
-                  setNewPermission((prev) => ({
-                    ...prev,
-                    path: e.target.value,
-                  }))
-                }
-              />
-            </div>
-            <div className={styles.modalField}>
-              <label>Description *</label>
-              <textarea
-                rows={3}
-                placeholder="Describe what this permission allows…"
-                value={newPermission.description}
-                onChange={(e) =>
-                  setNewPermission((prev) => ({
-                    ...prev,
-                    description: e.target.value,
-                  }))
-                }
-              />
-            </div>
-            <div className={styles.modalActions}>
-              <button
-                className={styles.btnOutline}
-                onClick={closePermissionModal}
-                disabled={creatingPermission}
-              >
-                Cancel
-              </button>
-              <button
-                className={styles.btnPrimary}
-                onClick={handleCreatePermission}
-                disabled={
-                  creatingPermission ||
-                  !newPermission.name.trim() ||
-                  !newPermission.description.trim() ||
-                  !newPermission.module.trim() ||
-                  !newPermission.path.trim()
-                }
-              >
-                {creatingPermission ? "Creating…" : "Create Permission"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Toast */}
-      {toast && (
-        <div className={`${styles.toast} ${styles[toast.type]}`}>
-          {toast.type === "success" ? (
-            <MdCheckCircle size={15} />
-          ) : (
-            <MdError size={15} />
-          )}
-          {toast.msg}
-        </div>
-      )}
+      {creatingRole ? <CreateRoleDialog onClose={() => setCreatingRole(false)} onCreate={createRole} /> : null}
+      {permissionModule !== null ? (
+        <CreatePermissionDialog
+          module={permissionModule}
+          onClose={() => setPermissionModule(null)}
+          onCreate={createPermission}
+        />
+      ) : null}
+      <ConfirmDialog
+        open={Boolean(confirm)}
+        onClose={() => !confirmBusy && setConfirm(null)}
+        onConfirm={runConfirm}
+        loading={confirmBusy}
+        tone="danger"
+        title={
+          confirm?.kind === "role"
+            ? `Delete the ${confirm.target.name} role?`
+            : confirm?.kind === "permission"
+              ? `Delete "${confirm.target.name}"?`
+              : `Remove every permission from ${selectedRole?.name}?`
+        }
+        description={
+          confirm?.kind === "role"
+            ? "Accounts with this role lose what it allowed."
+            : confirm?.kind === "permission"
+              ? "It is removed from every role."
+              : "People with this role will not be able to call any protected API."
+        }
+        confirmLabel={confirm?.kind === "revokeAll" ? "Remove all and save" : "Delete"}
+      />
     </div>
   );
 }

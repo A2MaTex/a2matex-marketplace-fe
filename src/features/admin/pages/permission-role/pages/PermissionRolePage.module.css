@@ -1,1083 +1,270 @@
-/* ─── Page wrapper (fills AdminLayout main) ──────────────── */
-.page {
+.layout {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+/* Roles */
+.rolesCard {
+  position: sticky;
+  top: var(--space-4);
+  overflow: hidden;
+}
+
+.rolesHead {
   display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 100%;
-  background: var(--color-surface);
-  color: var(--color-text);
-  font-family: 'Inter', 'Segoe UI', sans-serif;
-}
-
-/* ─── Breadcrumb ─────────────────────────────────────────── */
-.breadcrumb {
-  padding: 10px 28px;
-  font-size: 12px;
-  color: var(--color-text-muted);
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  border-bottom: 1px solid var(--color-border);
-  flex-shrink: 0;
-}
-
-.breadcrumb a,
-.breadcrumb span.link {
-  color: var(--color-info);
-  cursor: pointer;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.breadcrumbSep {
-  color: var(--color-text-subtle);
-}
-
-.breadcrumbCurrent {
-  color: var(--color-info);
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-  font-weight: 600;
-}
-
-/* ─── Page Header ────────────────────────────────────────── */
-.pageHeader {
-  padding: 20px 28px 16px;
-  display: flex;
-  align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
-  border-bottom: 1px solid var(--color-border);
-  flex-shrink: 0;
+  align-items: baseline;
+  padding: var(--space-4) var(--space-4) var(--space-2);
 }
 
-.pageHeaderLeft h1 {
-  font-size: 24px;
-  font-weight: 700;
-  color: var(--color-text);
-  margin: 0 0 4px;
-  letter-spacing: -0.3px;
+.rolesSearch {
+  padding: 0 var(--space-3) var(--space-3);
 }
 
-.pageHeaderLeft p {
-  font-size: 13.5px;
-  color: var(--color-text-muted);
+.roleList {
   margin: 0;
-  max-width: 460px;
-  line-height: 1.5;
-}
-
-.pageHeaderActions {
-  display: flex;
-  gap: 8px;
-  flex-shrink: 0;
-  padding-top: 2px;
-}
-
-.btnOutline {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 14px;
-  border-radius: 6px;
-  border: 1px solid var(--color-border);
-  background: transparent;
-  color: var(--color-text);
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
-  white-space: nowrap;
-}
-
-.btnOutline:hover {
-  border-color: var(--color-info);
-  background: var(--color-info-soft);
-  color: var(--color-info);
-}
-
-.btnPrimary {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 14px;
-  border-radius: 6px;
-  border: 1px solid var(--color-info);
-  background: var(--color-info);
-  color: var(--color-text-inverse);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-
-.btnPrimary:hover {
-  background: var(--color-info);
-  border-color: var(--color-info);
-}
-
-.btnPrimary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-/* ─── Content body (splits into 2 columns) ───────────────── */
-.contentBody {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-}
-
-/* ─── Left: Roles panel ──────────────────────────────────── */
-.rolesPanel {
-  width: 270px;
-  flex-shrink: 0;
-  border-right: 1px solid var(--color-border);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.rolesPanelHeader {
-  padding: 14px 18px 10px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.rolesPanelTitle {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--color-text);
-}
-
-.roleBadge {
-  background: var(--color-surface-hover);
-  color: var(--color-text-muted);
-  border-radius: 20px;
-  padding: 1px 7px;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.addRoleBtn {
-  width: 24px;
-  height: 24px;
-  border-radius: 5px;
-  border: 1px solid var(--color-border);
-  background: transparent;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: color 0.15s, border-color 0.15s;
-}
-
-.addRoleBtn:hover {
-  color: var(--color-info);
-  border-color: var(--color-info);
-}
-
-.searchBox {
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--color-border);
-  position: relative;
-}
-
-.searchBox input {
-  width: 100%;
-  background: var(--color-surface-raised);
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  padding: 6px 10px 6px 30px;
-  font-size: 13px;
-  color: var(--color-text);
-  outline: none;
-  box-sizing: border-box;
-  transition: border-color 0.15s;
-}
-
-.searchBox input::placeholder { color: var(--color-text-subtle); }
-.searchBox input:focus { border-color: var(--color-info); }
-
-.searchIcon {
-  position: absolute;
-  left: 21px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--color-text-subtle);
-  pointer-events: none;
-  font-size: 14px;
-}
-
-.rolesList {
-  flex: 1;
+  padding: 0 0 var(--space-2);
+  list-style: none;
+  max-height: 60vh;
   overflow-y: auto;
 }
 
-.rolesList::-webkit-scrollbar { width: 4px; }
-.rolesList::-webkit-scrollbar-track { background: transparent; }
-.rolesList::-webkit-scrollbar-thumb { background: var(--color-surface-hover); border-radius: 2px; }
-
-/* ─── Role card ──────────────────────────────────────────── */
-.roleItem {
-  padding: 12px 18px;
-  cursor: pointer;
+.roleList > li {
+  position: relative;
   border-left: 3px solid transparent;
-  transition: background 0.12s, border-color 0.12s;
 }
 
-.roleItem:hover { background: var(--color-surface-raised); }
-
-.roleItem.active {
-  background: var(--color-surface-raised);
-  border-left-color: var(--color-info);
+.roleList > li:hover {
+  background: var(--color-surface-sunken);
 }
 
-.roleItemTop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 3px;
+.roleList > li.roleActive {
+  border-left-color: var(--color-primary);
+  background: var(--color-primary-soft);
 }
 
-.roleItemName {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13.5px;
-  font-weight: 700;
-  color: var(--color-text);
-}
-
-.roleItem.active .roleItemName { color: var(--color-info); }
-
-.selectedBadge {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--color-info);
-  background: var(--color-info-soft);
-  border: 1px solid color-mix(in srgb, var(--color-info) 40%, transparent);
-  border-radius: 3px;
-  padding: 1px 5px;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.statusActiveBadge {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--color-success);
-  background: var(--color-success-soft);
-  border: 1px solid color-mix(in srgb, var(--color-success) 40%, transparent);
-  border-radius: 3px;
-  padding: 1px 6px;
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
-  display: flex;
-  align-items: center;
-  gap: 3px;
-}
-
-.roleItemDesc {
-  font-size: 12px;
-  color: var(--color-text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  margin-bottom: 6px;
-}
-
-.roleItemMeta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 12px;
-  color: var(--color-text-muted);
-}
-
-.permCount {
-  color: var(--color-info);
-  font-weight: 600;
-}
-
-.allGranted {
-  color: var(--color-success);
-  font-weight: 600;
-}
-
-.roleActions {
-  display: none;
-  gap: 5px;
-  margin-top: 8px;
-}
-
-.roleItem:hover .roleActions,
-.roleItem.active .roleActions {
-  display: flex;
-}
-
-.roleActionBtn {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  padding: 3px 8px;
-  border-radius: 4px;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface-raised);
-  color: var(--color-text-muted);
-  font-size: 12px;
-  cursor: pointer;
-  transition: color 0.15s, border-color 0.15s;
-}
-
-.roleActionBtn:hover { color: var(--color-info); border-color: var(--color-info); }
-.roleActionBtn.danger:hover { color: var(--color-danger); border-color: var(--color-danger); }
-
-/* ─── Right: Permissions panel ───────────────────────────── */
-.permissionsPanel {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  min-width: 0;
-}
-
-/* Panel top header */
-.permPanelHeader {
-  padding: 14px 24px 12px;
-  border-bottom: 1px solid var(--color-border);
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  flex-shrink: 0;
-  gap: 12px;
-}
-
-.roleTitleRow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 6px;
-}
-
-.roleTitleRow h2 {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--color-text);
-  margin: 0;
-}
-
-.roleTitleBadge {
-  font-size: 12px;
-  color: var(--color-text-muted);
-  background: var(--color-surface-hover);
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  padding: 2px 8px;
-}
-
-.statusRow {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.statusPill {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--color-success);
-  background: var(--color-success-soft);
-  border: 1px solid color-mix(in srgb, var(--color-success) 40%, transparent);
-  border-radius: 4px;
-  padding: 2px 8px;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-}
-
-.statusDot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--color-success);
-  flex-shrink: 0;
-  box-shadow: var(--shadow-md);
-}
-
-.permEnabledLabel {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12.5px;
-  color: var(--color-text-muted);
-}
-
-.permEnabledLabel strong { color: var(--color-info); }
-.permEnabledLabel svg { color: var(--color-success); }
-
-.saveBtn {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 8px 18px;
-  border-radius: 6px;
-  border: 1px solid var(--color-success);
-  background: var(--color-success);
-  color: var(--color-text-inverse);
-  font-size: 13.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s;
-  white-space: nowrap;
-  flex-shrink: 0;
-  align-self: center;
-}
-
-.saveBtn:hover:not(:disabled) { background: var(--color-success); border-color: var(--color-success); }
-.saveBtn:disabled { opacity: 0.45; cursor: not-allowed; }
-
-/* ─── Toolbar ────────────────────────────────────────────── */
-.toolbar {
-  padding: 10px 24px;
-  border-bottom: 1px solid var(--color-border);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.toolbarTop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.filterWrapper {
-  position: relative;
-  flex: 1;
-  max-width: 380px;
-}
-
-.filterWrapper .filterIcon {
-  position: absolute;
-  left: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--color-text-subtle);
-  pointer-events: none;
-  font-size: 14px;
-}
-
-.filterInput {
+.roleButton {
+  display: grid;
+  gap: 2px;
   width: 100%;
-  background: var(--color-surface-raised);
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  padding: 6px 10px 6px 30px;
-  font-size: 13px;
-  color: var(--color-text);
-  outline: none;
-  box-sizing: border-box;
-  transition: border-color 0.15s;
+  padding: var(--space-3) var(--space-10, 40px) var(--space-3) var(--space-4);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-.filterInput::placeholder { color: var(--color-text-subtle); }
-.filterInput:focus { border-color: var(--color-info); }
-
-.toggleLabel {
-  display: flex;
+.roleName {
+  display: inline-flex;
   align-items: center;
-  gap: 7px;
-  font-size: 13px;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  user-select: none;
-  flex-shrink: 0;
-}
-
-.toggle {
-  position: relative;
-  width: 30px;
-  height: 16px;
-  flex-shrink: 0;
-}
-
-.toggle input { opacity: 0; width: 0; height: 0; }
-
-.toggleSlider {
-  position: absolute;
-  inset: 0;
-  background: var(--color-surface-hover);
-  border-radius: 20px;
-  transition: background 0.2s;
-  cursor: pointer;
-}
-
-.toggleSlider::before {
-  content: '';
-  position: absolute;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--color-surface);
-  left: 3px;
-  top: 3px;
-  transition: transform 0.2s;
-}
-
-.toggle input:checked + .toggleSlider { background: var(--color-info); }
-.toggle input:checked + .toggleSlider::before { transform: translateX(14px); }
-
-/* Module tabs */
-.tabsRow {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-wrap: wrap;
-}
-
-.tabRowLabel {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--color-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-  margin-right: 4px;
-}
-
-.tab {
-  padding: 3px 10px;
-  border-radius: 20px;
-  border: 1px solid var(--color-border);
-  background: transparent;
-  color: var(--color-text-muted);
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.12s;
-  white-space: nowrap;
-}
-
-.tab:hover { border-color: var(--color-info); color: var(--color-info); }
-
-.tab.activeTab {
-  background: var(--color-info-soft);
-  border-color: var(--color-info);
-  color: var(--color-info);
+  gap: var(--space-2);
   font-weight: 600;
+  font-size: var(--text-sm);
 }
 
-/* Method tabs */
-.methodsRow {
-  display: flex;
-  align-items: center;
-  gap: 3px;
+.roleDelete {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  opacity: 0;
 }
 
-.methodTab {
-  padding: 2px 8px;
-  border-radius: 4px;
-  border: 1px solid transparent;
-  background: transparent;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.12s;
+.roleList > li:hover .roleDelete,
+.roleDelete:focus-visible {
+  opacity: 1;
+}
+
+.noRoles {
+  padding: var(--space-4);
   color: var(--color-text-muted);
+  font-size: var(--text-sm);
 }
 
-.methodTab:hover { background: var(--color-surface-hover); color: var(--color-text); }
-
-.methodTab.activeMethod {
-  background: var(--color-surface-hover);
-  border-color: var(--color-border);
-  color: var(--color-text);
-}
-
-/* ─── Module permission sections ─────────────────────────── */
-.modulesList {
-  flex: 1;
-  overflow-y: auto;
-  min-height: 0;
-  padding: 12px 18px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.modulesList::-webkit-scrollbar { width: 4px; }
-.modulesList::-webkit-scrollbar-track { background: transparent; }
-.modulesList::-webkit-scrollbar-thumb { background: var(--color-surface-hover); border-radius: 2px; }
-
-.moduleSection {
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
+/* Matrix */
+.matrix {
   overflow: hidden;
-  background: var(--color-surface);
-  flex-shrink: 0;
 }
 
-.moduleHeader {
-  min-height: 46px;
+.matrixHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5, 20px);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.roleTitle {
+  margin: 0;
+  font-size: var(--text-lg, 18px);
+}
+
+.matrixTools {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 0 12px 0 8px;
-  background: var(--color-surface-raised);
-  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5, 20px);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.matrixTools select {
+  width: auto;
+  min-width: 140px;
+}
+
+.matrixBody {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+
+.module {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.moduleHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-surface-sunken);
 }
 
 .moduleToggle {
-  align-self: stretch;
-  min-width: 0;
+  display: flex;
   flex: 1;
-  display: flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-2);
   border: 0;
-  background: transparent;
-  color: var(--color-text);
-  cursor: pointer;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-sm);
   text-align: left;
-  padding: 0;
+  cursor: pointer;
 }
 
-.moduleToggle svg {
-  flex-shrink: 0;
-  color: var(--color-text-muted);
-}
-
-.moduleName {
-  font-size: 13.5px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.45px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.moduleCount {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--color-text-muted);
-  white-space: nowrap;
-}
-
-.moduleAssignmentSummary {
-  width: 120px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.moduleProgress {
-  width: 100%;
+.meter {
+  width: 80px;
   height: 4px;
   border-radius: 999px;
-  background: var(--color-surface-hover);
+  background: var(--color-border);
   overflow: hidden;
 }
 
-.moduleProgressValue {
+.meter > span {
   display: block;
   height: 100%;
-  border-radius: inherit;
-  background: var(--color-success);
-  transition: width 0.2s ease;
+  background: var(--color-primary);
 }
 
 .moduleActions {
   display: flex;
-  align-items: center;
-  gap: 5px;
-  margin-left: auto;
+  gap: var(--space-1);
 }
 
-.moduleActionBtn {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 5px 9px;
-  border-radius: 5px;
-  border: 1px solid var(--color-border);
-  background: transparent;
-  color: var(--color-text-muted);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
+.permList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.moduleActionBtn:hover:not(:disabled) {
-  border-color: var(--color-info);
-  color: var(--color-info);
-}
-
-.moduleActionBtn.revoke:hover:not(:disabled) {
-  border-color: var(--color-danger);
-  color: var(--color-danger);
-}
-
-.moduleActionBtn:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-
-.addPermissionBtn {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 5px 10px;
-  border-radius: 5px;
-  border: 1px solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-info);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.addPermissionBtn:hover {
-  border-color: var(--color-info);
-  background: var(--color-info-soft);
-}
-
-.moduleTableWrapper {
-  overflow-x: auto;
+.perm {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   border-top: 1px solid var(--color-border);
 }
 
-.emptyPermissions {
-  padding: 48px 16px;
-  text-align: center;
-  color: var(--color-text-subtle);
-  border: 1px dashed var(--color-border);
-  border-radius: 8px;
+.check {
+  width: 16px;
+  height: 16px;
+  margin-top: 3px;
+  accent-color: var(--color-primary);
+  cursor: pointer;
 }
 
-/* ─── Table ──────────────────────────────────────────────── */
-
-.table {
-  width: 100%;
-  min-width: 1120px;
-  border-collapse: collapse;
-  font-size: 13px;
+.permText {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
 }
 
-.table thead th {
-  padding: 9px 14px;
-  text-align: left;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--color-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-  border-bottom: 1px solid var(--color-border);
-  background: var(--color-surface);
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  white-space: nowrap;
-}
-
-.table thead th:first-child { width: 34px; padding-left: 24px; }
-
-.table tbody tr {
-  border-bottom: 1px solid var(--color-border);
-  transition: background 0.1s;
-}
-
-.table tbody tr:hover { background: var(--color-surface-raised); }
-
-.table tbody td {
-  padding: 9px 14px;
-  vertical-align: middle;
-}
-
-.table tbody td:first-child { padding-left: 24px; }
-
-/* Method badge */
-.methodBadge {
-  display: inline-block;
-  padding: 2px 7px;
-  border-radius: 3px;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-  min-width: 44px;
-  text-align: center;
-}
-
-.methodBadge.GET    { background: color-mix(in srgb, var(--color-success) 12%, transparent);  color: var(--color-success); border: 1px solid color-mix(in srgb, var(--color-success) 40%, transparent); }
-.methodBadge.POST   { background: color-mix(in srgb, var(--color-info) 12%, transparent); color: var(--color-info); border: 1px solid color-mix(in srgb, var(--color-info) 40%, transparent); }
-.methodBadge.PUT    { background: color-mix(in srgb, var(--color-warning) 12%, transparent);  color: var(--color-warning); border: 1px solid color-mix(in srgb, var(--color-warning) 40%, transparent); }
-.methodBadge.DELETE { background: color-mix(in srgb, var(--color-danger) 12%, transparent);  color: var(--color-danger); border: 1px solid color-mix(in srgb, var(--color-danger) 40%, transparent); }
-.methodBadge.PATCH  { background: color-mix(in srgb, var(--color-info) 12%, transparent);color: var(--color-info); border: 1px solid color-mix(in srgb, var(--color-info) 40%, transparent); }
-.methodBadge.OPTIONS,
-.methodBadge.HEAD   { background: var(--color-surface-hover); color: var(--color-text-muted); border: 1px solid var(--color-border-strong); }
-
-.pathMain {
-  font-family: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
-  font-size: 13px;
-  color: var(--color-text);
-  font-weight: 500;
-}
-
-.permissionNameCell {
-  min-width: 150px;
-  color: var(--color-text);
-  font-weight: 600;
-}
-
-.descriptionCell {
-  min-width: 220px;
-  max-width: 340px;
-  color: var(--color-text-muted);
-  line-height: 1.4;
-}
-
-.inlineEditInput {
-  width: 100%;
-  min-width: 140px;
-  box-sizing: border-box;
-  border: 1px solid var(--color-info);
-  border-radius: 5px;
-  background: var(--color-surface);
-  color: var(--color-text);
-  padding: 6px 8px;
-  font: inherit;
-  outline: none;
-}
-
-.permissionActions {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  white-space: nowrap;
-}
-
-.inlineUpdateBtn,
-.inlineDeleteBtn,
-.inlineSaveBtn,
-.inlineCancelBtn {
+.permName {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px 7px;
-  border: 1px solid var(--color-border);
-  border-radius: 4px;
-  background: transparent;
-  color: var(--color-text-muted);
-  font-size: 12px;
+  gap: var(--space-2);
   font-weight: 600;
-  cursor: pointer;
+  font-size: var(--text-sm);
 }
 
-.inlineUpdateBtn:hover:not(:disabled),
-.inlineCancelBtn:hover:not(:disabled) {
-  border-color: var(--color-info);
-  color: var(--color-info);
-}
-
-.inlineDeleteBtn:hover:not(:disabled) {
-  border-color: var(--color-danger);
-  color: var(--color-danger);
-}
-
-.inlineSaveBtn {
-  border-color: var(--color-success);
-  background: var(--color-success);
-  color: var(--color-text-inverse);
-}
-
-.inlineUpdateBtn:disabled,
-.inlineDeleteBtn:disabled,
-.inlineSaveBtn:disabled,
-.inlineCancelBtn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-/* Module badge */
-.moduleBadge {
-  display: inline-block;
-  padding: 2px 7px;
-  border-radius: 3px;
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-  background: var(--color-surface-hover);
-  color: var(--color-text-muted);
-  border: 1px solid var(--color-border);
-}
-
-/* Scope */
-.scopeBadge {
-  font-size: 12px;
-  color: var(--color-text-muted);
-  font-family: 'JetBrains Mono', 'Fira Code', monospace;
-}
-
-/* Checkbox */
-.checkbox {
-  width: 14px;
-  height: 14px;
-  border-radius: 3px;
-  border: 1.5px solid var(--color-border);
-  background: transparent;
-  cursor: pointer;
-  appearance: none;
-  -webkit-appearance: none;
-  position: relative;
-  transition: background 0.12s, border-color 0.12s;
-  flex-shrink: 0;
-  display: block;
-}
-
-.checkbox:checked { background: var(--color-info); border-color: var(--color-info); }
-
-.checkbox:checked::after {
-  content: '';
-  position: absolute;
-  left: 3px;
-  top: 1px;
-  width: 4px;
-  height: 7px;
-  border: 1.5px solid var(--color-border-strong);
-  border-top: none;
-  border-left: none;
-  transform: rotate(40deg);
-}
-
-/* ─── Modal ──────────────────────────────────────────────── */
-.modalOverlay {
-  position: fixed;
-  inset: 0;
-  background: var(--color-overlay);
-  display: flex;
+.endpoint {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  z-index: 999;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
-.modal {
-  background: var(--color-surface-raised);
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
-  padding: 26px 26px 22px;
-  width: 400px;
-  max-width: 90vw;
+.endpoint code {
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.modal h3 {
-  margin: 0 0 18px;
-  font-size: 15px;
-  color: var(--color-text);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.modalField { margin-bottom: 12px; }
-
-.modalFieldRow {
+.editFields {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: var(--space-2);
 }
 
-.modalField label {
-  display: block;
-  font-size: 12.5px;
-  color: var(--color-text-muted);
-  margin-bottom: 5px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-}
-
-.modalField input,
-.modalField textarea,
-.modalField select {
-  width: 100%;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 6px;
-  padding: 8px 10px;
-  font-size: 14px;
-  color: var(--color-text);
-  outline: none;
-  box-sizing: border-box;
-  transition: border-color 0.15s;
-  font-family: inherit;
-  resize: vertical;
-}
-
-.modalField input:focus,
-.modalField textarea:focus,
-.modalField select:focus { border-color: var(--color-info); }
-
-.modalField input:read-only {
-  color: var(--color-text-muted);
-  cursor: not-allowed;
-}
-
-.modalActions {
+.permActions {
   display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 18px;
+  gap: var(--space-1);
 }
 
-/* ─── Toast ──────────────────────────────────────────────── */
-.toast {
-  position: fixed;
-  bottom: 24px;
-  right: 24px;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 11px 16px;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 500;
-  z-index: 1000;
-  animation: slideUp 0.22s ease;
-  box-shadow: var(--shadow-md);
+.twoCol {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
 }
 
-.toast.success { background: var(--color-surface-hover); border: 1px solid var(--color-success); color: var(--color-success); }
-.toast.error   { background: var(--color-surface-hover); border: 1px solid var(--color-danger); color: var(--color-danger); }
+@media (max-width: 1000px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
 
-@keyframes slideUp {
-  from { opacity: 0; transform: translateY(10px); }
-  to   { opacity: 1; transform: translateY(0); }
+  .rolesCard {
+    position: static;
+  }
+
+  .roleList {
+    max-height: 240px;
+  }
 }
 
-/* ─── Loading ────────────────────────────────────────────── */
-.loadingState {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  flex: 1;
-  gap: 10px;
-  color: var(--color-text-muted);
-  font-size: 14px;
+@media (max-width: 640px) {
+  .matrixTools,
+  .matrixHead {
+    flex-wrap: wrap;
+  }
+
+  .meter {
+    display: none;
+  }
+
+  .twoCol {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
