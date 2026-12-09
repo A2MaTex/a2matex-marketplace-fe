@@ -24,6 +24,7 @@ import OrderDetailPage from "@/features/commerce/pages/OrderDetailPage";
 import WalletPage from "@/features/commerce/pages/WalletPage";
 import RequireRole from "@/features/auth/components/RequireRole";
 import ROLE from "@/constants/roles";
+import { NotFoundPage, RouteErrorPage } from "@/features/system/pages/StatusPage";
 
 const routes = [
   {
@@ -162,10 +163,17 @@ if (import.meta.env.DEV) {
   });
 }
 
+// Any URL no route above matches. Added last so it never shadows a real route.
+routes.push({
+  element: <AppLayout />,
+  children: [{ path: "*", element: <NotFoundPage /> }],
+});
+
 export const router = createBrowserRouter([
   {
     // Applies the light/dark theme and hosts app-wide UI such as toasts.
     element: <ThemeRoot />,
+    errorElement: <RouteErrorPage />,
     children: routes,
   },
 ]);

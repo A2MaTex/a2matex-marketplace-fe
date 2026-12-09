@@ -118,7 +118,7 @@ One PR per phase into FE `main`. Each phase is checked before its PR:
 ## 7. Phase 1 notes (implemented)
 
 - Branch `feat/khuyentv-ui-redesign` is a separate git worktree at `code/a2matex-marketplace-fe-redesign`, based on `origin/main` (5f06b28). `origin/main` already has real Admin pages for Users, Publishers, Products, Entitlements, Wallet Transactions, Submissions, Studio Releases and System Settings, so Phase 5 is smaller than §5.4 assumed: Review Queue, Revenue/Payout, Violations and Audit are still placeholders.
-- **Theme rollout:** 76 legacy CSS modules hard-code ~4,260 dark colors. To avoid half-light pages, a page only follows the user's theme once its route is listed in `src/common/theme/themeReadiness.js` (and the inline script in `index.html`); every other page is forced dark and the theme toggle is hidden there. Each phase adds its routes.
+- **Theme rollout:** 76 legacy CSS modules hard-code ~4,260 dark colors. To avoid half-light pages, a page only follows the user's theme once its route is listed in `src/common/theme/themeReadiness.js` (and the inline script in `index.html`); every other page is forced dark and the theme toggle is hidden there. Each phase adds its routes. *(Done after Phase 5: every route is themed, so the list, `themeReadiness.js`, was removed and the toggle shows everywhere.)*
 - The root font size stays 18px/16px until all pages are migrated (legacy modules use `rem`); tokens use `px`.
 - Light-theme logo variant: `src/assets/text-logo-light.svg` (white "MaTe" letters recolored to navy).
 - Dev-only style guide at `/design-system` (not in production builds).
@@ -166,7 +166,13 @@ One PR per phase into FE `main`. Each phase is checked before its PR:
 - **Not done in Phase 5:** an admin dashboard (no aggregate API) and rebuilding the legacy admin pages on the shared Table/Dialog components.
 - Backend defects found (logged, not fixed): `GET /admin/withdrawals` does not apply its query schema — a single `status=X` reaches Prisma as a string and returns 500 (the FE sends the status in list form, `status=X&status=X`, which works), and `page`/`limit` are ignored (always the first 10 rows). Pre-existing FE lint errors in `PermissionRolePage.jsx` (`setShowRevokeConfirm` is not defined — the revoke confirmation can crash) and `TermsPage.jsx` are unchanged.
 
-## 12. Risks and open questions
+## 12. 404, error page and cleanup (implemented)
+
+- `src/features/system/pages/StatusPage.jsx`: `NotFoundPage` is a catch-all `*` route inside `AppLayout`, so unknown URLs get the header, footer and a "Page not found" message instead of React Router's developer screen. `RouteErrorPage` is the root `errorElement`: a standalone page (logo, "Something went wrong", Reload / Go to marketplace) shown when a page throws.
+- Theme: all routes are themed, so the per-route allow-list (`themeReadiness.js` and its copy in `index.html`) is gone; the saved preference applies everywhere, including the 404 page.
+- Removed dead code no route or component imported: the old `common/components/common` Button, Input, Modal and Loading; `ReviewSection` (ratings are out of MVP scope); the old `StudioPage`; `PublishToolPage`; `ReviewQueue` (the route redirects to `/admin/submissions`); the old `Sidebar`; `providers.jsx`; `useDebounce` / `usePagination`; and 8 orphaned CSS modules left from earlier phases. `common/Avatar` stays (still used).
+
+## 13. Risks and open questions
 
 - **Merge conflicts:** the redesign touches almost every page; other FE branches (`feat/admin`, `feat/publisher-hub`, …) should be merged first or frozen per phase.
 - **Docs impact:** SRS III.2 wireframes (43 screens) and Report 5 test cases describing screens will be outdated after each phase — schedule an update after Phase 5.

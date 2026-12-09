@@ -7,19 +7,12 @@
     <title>A2MaTeX Marketplace</title>
     <script>
       // Apply the saved theme before first paint to avoid a flash.
-      // Keep these lists in sync with src/common/theme/themeReadiness.js.
       (function () {
-        var exact = ["/"];
-        var themed = ["/design-system", "/products", "/publishers", "/launcher", "/studio", "/terms", "/privacy", "/login", "/register", "/auth", "/profile", "/my-products", "/orders", "/wallet", "/publisher", "/admin"];
-        var path = window.location.pathname;
-        var ready = exact.indexOf(path) !== -1 || themed.some(function (p) {
-          return path === p || path.indexOf(p + "/") === 0;
-        });
         var pref = "light";
         try {
           if (window.localStorage.getItem("a2m-theme") === "dark") pref = "dark";
         } catch (e) {}
-        document.documentElement.setAttribute("data-theme", ready ? pref : "dark");
+        document.documentElement.setAttribute("data-theme", pref);
       })();
     </script>
   </head>
