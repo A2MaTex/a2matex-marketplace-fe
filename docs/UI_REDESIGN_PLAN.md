@@ -175,7 +175,7 @@ One PR per phase into FE `main`. Each phase is checked before its PR:
 - Theme: all routes are themed, so the per-route allow-list (`themeReadiness.js` and its copy in `index.html`) is gone; the saved preference applies everywhere, including the 404 page.
 - Removed dead code no route or component imported: the old `common/components/common` Button, Input, Modal and Loading; `ReviewSection` (ratings are out of MVP scope); the old `StudioPage`; `PublishToolPage`; `ReviewQueue` (the route redirects to `/admin/submissions`); the old `Sidebar`; `providers.jsx`; `useDebounce` / `usePagination`; and 8 orphaned CSS modules left from earlier phases. `common/Avatar` stays (still used).
 
-## 13. Phase 6 plan (not started)
+## 13. Phase 6 plan (6a implemented, 6b and 6c not started)
 
 ### 13.1 Why
 
@@ -218,7 +218,7 @@ Expected result: roughly 6,000 lines of page CSS reduced to small layout-only mo
 ### 13.4 Phase 6c — Final cleanup (small PR, or last commits of 6b)
 
 - Root font size: `src/index.css` still sets `18px` (16px on small screens) for legacy pages. Only one real `rem` value is left, so the risk is text that inherits the root size without its own `font-size`. Switch to the token body size (`--text-md`), then run the screenshot and contrast scripts on every page and fix what shrinks.
-- Lint: fix the pre-existing errors in `PermissionRolePage.jsx` (if not done in 6a), `TermsPage.jsx`, `Avatar.jsx`, `useStaticImage.js`; `npm run lint` passes with no errors.
+- Lint: fix the pre-existing errors left after 6a in `common/components/common/Avatar.jsx`, `publisher/pages/hooks/useStaticImage.js` and `auth/pages/ForgotPasswordPage.jsx` (all setState in an effect); `npm run lint` passes with no errors. (`PermissionRolePage.jsx` and `TermsPage.jsx` were fixed in 6a.)
 - Delete page-local components and CSS made unused by 6a/6b (same "nothing imports it" check as §12).
 - Update this plan and hand the screen list to whoever updates the SRS wireframes and the Report 5 screen test cases.
 
@@ -234,6 +234,25 @@ Same checklist as §6 for every rebuilt page (light + dark at 1440 / 768 / 375 p
 - `GET /admin/withdrawals`: one `status` value → 500, `page`/`limit` ignored (FE workaround in place).
 - Backend crashes on a dropped Redis connection (unhandled `SocketClosedUnexpectedlyError`).
 - `feat/admin-analytics`: `npm test` references a missing `scripts/register-test-aliases.mjs`.
+
+### 13.7 Phase 6a notes (implemented)
+
+Branch `feat/khuyentv-ui-redesign-phase6a`, one commit per page, in the §13.2 order.
+
+- **Shared frame:** `admin/components/layout/AdminPage.module.css` holds the layout every rebuilt page uses (page width, toolbar, stat rows, detail layout with a sticky side column, `facts` / `fields` lists, timeline, avatar). Each page keeps only a small module for its own layout. `PersonAvatar` shows a profile image or initials. `RequireRole` now shows the shared 403 / checking-access pages.
+- **Pattern:** hooks, models and API calls are unchanged. Status filters are `Tabs`, rows open the detail page on click, results show as toasts, and the copy is rewritten in plain English.
+- **Behaviour fixes made along the way:**
+  - Roles & Permissions: saving a role with no permissions crashed (`setShowRevokeConfirm` was never defined). It now asks for confirmation. `window.confirm` is replaced by kit dialogs, and the Edit Role / Clone buttons, which did nothing, are removed.
+  - Terms: publishing asks for confirmation (it archives the current version). Dates use the English format instead of `vi-VN`. The editor follows the theme. The selected version is derived instead of set from effects, which fixes the lint errors.
+  - Entitlements: the detail is a `Drawer`. The grant dialog keeps its two steps (fill in, then review what is sent).
+  - Launcher / Studio releases: the wording changes from "Activate / Deactivate" to "Make live / Take offline", and the version rules are explained in plain words.
+- **Analytics** (`/admin/analytics`): only the page chrome changed (filters, KPI `StatCard`s, chart `Card`s, ranking table). The queries, charts and number formatting (`30,00%`, `438.000 ₫`) are untouched until the branch owner agrees on a format.
+- **Removed:** `UserManage.module.css` (1,174 lines), `AdminSubmissionReview.module.css`, `AdminProductGovernance.module.css`, `AdminPublisherModeration.module.css`, `RequireRole.module.css`, `CreateTermModal.module.css`, the old entitlement dialog shell and the submission filter/dialog components. Every other page CSS was replaced by a much smaller module.
+- **Colours:** the one hard-coded colour is the white behind the VietQR image on System Settings, kept so the code scans in dark mode.
+- **Checks:** lint is clean for every admin file and the build passes. Contrast and overflow audits run on all admin pages in light and dark. Every create/edit/confirm dialog was opened headlessly in both themes. Screenshots are in `redesign-screenshots/2026-12-09-phase6a/`.
+- **Not yet verified:**
+  - Each admin action (ban, grant, revoke, save role, publish term, save setting, upload release) has not yet been run end to end against the local backend (§13.5).
+  - The release list and detail could not be seen with data, because the local DB has no Launcher/Studio releases.
 
 ## 14. Risks and open questions
 
