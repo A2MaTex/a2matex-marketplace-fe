@@ -1,6 +1,6 @@
 .node {
   --accent: var(--color-primary);
-  --accent-soft: var(--color-primary);
+  --accent-soft: color-mix(in srgb, var(--color-primary) 14%, transparent);
   --accent-border: color-mix(in srgb, var(--color-primary) 40%, transparent);
   position: relative;
   width: 184px;
@@ -42,25 +42,25 @@
 
 .node[data-tone="flow"] {
   --accent: var(--color-primary);
-  --accent-soft: var(--color-primary);
+  --accent-soft: color-mix(in srgb, var(--color-primary) 14%, transparent);
   --accent-border: color-mix(in srgb, var(--color-primary) 40%, transparent);
 }
 
 .node[data-tone="android"] {
   --accent: var(--color-info);
-  --accent-soft: var(--color-info);
+  --accent-soft: color-mix(in srgb, var(--color-info) 14%, transparent);
   --accent-border: color-mix(in srgb, var(--color-info) 40%, transparent);
 }
 
 .node[data-tone="utility"] {
   --accent: var(--color-success);
-  --accent-soft: var(--color-success);
+  --accent-soft: color-mix(in srgb, var(--color-success) 14%, transparent);
   --accent-border: color-mix(in srgb, var(--color-success) 40%, transparent);
 }
 
 .node[data-tone="warning"] {
   --accent: var(--color-warning);
-  --accent-soft: var(--color-warning);
+  --accent-soft: color-mix(in srgb, var(--color-warning) 14%, transparent);
   --accent-border: color-mix(in srgb, var(--color-warning) 40%, transparent);
 }
 

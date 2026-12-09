@@ -377,3 +377,11 @@
   .productSummary { align-items: flex-start; }
   .sectionHeader p { display: none; }
 }
+
+/* width: 100% plus padding overflowed the scroll area sideways. */
+.content,
+.content input,
+.content textarea,
+.content select {
+  box-sizing: border-box;
+}

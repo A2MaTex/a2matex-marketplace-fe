@@ -24,6 +24,7 @@ export const THEMED_PATH_PREFIXES = [
   "/orders",
   "/wallet",
   "/publisher",
+  "/admin",
 ];
 
 export const isThemeReadyPath = (pathname = "/") =>

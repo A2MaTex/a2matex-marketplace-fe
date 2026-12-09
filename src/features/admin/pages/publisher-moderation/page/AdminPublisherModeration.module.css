@@ -16,12 +16,12 @@
 }
 
 .statusBLOCKED {
-  color: #ff7b83;
+  color: var(--color-danger);
 }
 
 .statusBLOCKED > span {
   background: currentColor;
-  box-shadow: 0 0 0 3px rgba(255, 123, 131, 0.1);
+  box-shadow: var(--focus-ring);
 }
 
 .termsBadge,
@@ -32,7 +32,7 @@
   align-items: center;
   border: 1px solid;
   border-radius: 999px;
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.45px;
   text-transform: uppercase;
@@ -46,17 +46,17 @@
 .termsCurrent,
 .compliant,
 .roleActive {
-  border-color: #275d3d;
-  background: rgba(22, 73, 43, 0.36);
-  color: #63dc8d;
+  border-color: var(--color-success);
+  background: var(--color-success-soft);
+  color: var(--color-success);
 }
 
 .termsMissing,
 .nonCompliant,
 .roleInactive {
-  border-color: #64522c;
-  background: rgba(83, 62, 19, 0.28);
-  color: #d7b45b;
+  border-color: var(--color-border-strong);
+  background: color-mix(in srgb, var(--color-warning) 17%, transparent);
+  color: var(--color-warning);
 }
 
 .userWarning {
@@ -85,7 +85,7 @@
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 1px;
   padding: 1px 0 0;
-  background: #202b38;
+  background: var(--color-surface-hover);
 }
 
 .roleItem {
@@ -95,7 +95,7 @@
   justify-content: space-between;
   gap: 14px;
   padding: 16px 20px;
-  background: #0d1117;
+  background: var(--color-surface);
 }
 
 .roleItem > div {
@@ -106,14 +106,14 @@
 }
 
 .roleItem strong {
-  color: #dce7f3;
-  font-size: 11px;
+  color: var(--color-text);
+  font-size: 12px;
 }
 
 .roleItem code {
   overflow: hidden;
-  color: #8296ae;
-  font-size: 8px;
+  color: var(--color-text-muted);
+  font-size: 11px;
   text-overflow: ellipsis;
 }
 
@@ -133,10 +133,10 @@
   gap: 9px;
   margin-bottom: 14px;
   padding: 11px 12px;
-  border-left: 2px solid #ba9848;
-  background: linear-gradient(90deg, rgba(119, 91, 30, 0.2), transparent 90%);
-  color: #c8b06d;
-  font-size: 10px;
+  border-left: 2px solid var(--color-warning);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--color-warning) 12%, transparent), transparent 90%);
+  color: var(--color-warning);
+  font-size: 12px;
   line-height: 1.5;
 }
 
@@ -153,17 +153,17 @@
 
 .fieldHintRow > span:last-child {
   flex: 0 0 auto;
-  color: #72849a;
+  color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
 }
 
 .unblockNotice {
   padding: 12px 13px;
-  border: 1px solid #253847;
+  border: 1px solid var(--color-border);
   border-radius: 8px;
-  background: rgba(21, 43, 54, 0.42);
-  color: #7f94aa;
-  font-size: 10px;
+  background: var(--color-surface-hover);
+  color: var(--color-text-muted);
+  font-size: 12px;
   line-height: 1.55;
 }
 

@@ -2,7 +2,7 @@
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.72);
+  background: var(--color-overlay);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -12,8 +12,8 @@
 
 /* ─── Modal box ──────────────────────────────────────────── */
 .modal {
-  background: #161b22;
-  border: 1px solid #30363d;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
   border-radius: 10px;
   width: 640px;
   max-width: 96vw;
@@ -22,7 +22,7 @@
   flex-direction: column;
   overflow: hidden;
   font-family: 'Inter', 'Segoe UI', sans-serif;
-  color: #e6edf3;
+  color: var(--color-text);
   animation: fadeIn 0.18s ease;
 }
 
@@ -47,9 +47,9 @@
 }
 
 .envTag {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
-  color: #0ff;
+  color: var(--color-primary);
   text-transform: uppercase;
   letter-spacing: 0.6px;
 }
@@ -58,11 +58,11 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
-  color: #d29922;
-  background: rgba(210, 153, 34, 0.1);
-  border: 1px solid rgba(210, 153, 34, 0.3);
+  color: var(--color-warning);
+  background: var(--color-warning-soft);
+  border: 1px solid color-mix(in srgb, var(--color-warning) 40%, transparent);
   border-radius: 4px;
   padding: 2px 8px;
   text-transform: uppercase;
@@ -73,7 +73,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #d29922;
+  background: var(--color-warning);
   flex-shrink: 0;
 }
 
@@ -81,9 +81,9 @@
   width: 28px;
   height: 28px;
   border-radius: 6px;
-  border: 1px solid #30363d;
+  border: 1px solid var(--color-border);
   background: transparent;
-  color: #7d8590;
+  color: var(--color-text-muted);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -92,7 +92,7 @@
   flex-shrink: 0;
 }
 
-.closeBtn:hover { color: #f85149; border-color: #f85149; }
+.closeBtn:hover { color: var(--color-danger); border-color: var(--color-danger); }
 
 /* ─── Modal header ───────────────────────────────────────── */
 .modalHeader {
@@ -103,7 +103,7 @@
 .modalHeader h2 {
   font-size: 18px;
   font-weight: 700;
-  color: #e6edf3;
+  color: var(--color-text);
   margin: 0;
   letter-spacing: -0.2px;
 }
@@ -121,7 +121,7 @@
 
 .modalBody::-webkit-scrollbar { width: 4px; }
 .modalBody::-webkit-scrollbar-track { background: transparent; }
-.modalBody::-webkit-scrollbar-thumb { background: #30363d; border-radius: 2px; }
+.modalBody::-webkit-scrollbar-thumb { background: var(--color-surface-hover); border-radius: 2px; }
 
 /* ─── Two-column row ─────────────────────────────────────── */
 .row2col {
@@ -138,15 +138,15 @@
 }
 
 .label {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
-  color: #7d8590;
+  color: var(--color-text-muted);
   text-transform: uppercase;
   letter-spacing: 0.6px;
 }
 
 .required {
-  color: #f85149;
+  color: var(--color-danger);
   margin-left: 2px;
 }
 
@@ -154,22 +154,22 @@
 .input,
 .select {
   width: 100%;
-  background: #0d1117;
-  border: 1px solid #30363d;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 6px;
   padding: 9px 12px;
-  font-size: 13px;
-  color: #c9d1d9;
+  font-size: 14px;
+  color: var(--color-text);
   outline: none;
   box-sizing: border-box;
   transition: border-color 0.15s;
   font-family: inherit;
 }
 
-.input::placeholder { color: #484f58; }
-.input:focus, .select:focus { border-color: #58a6ff; }
+.input::placeholder { color: var(--color-text-subtle); }
+.input:focus, .select:focus { border-color: var(--color-info); }
 
-.inputError { border-color: #f85149 !important; }
+.inputError { border-color: var(--color-danger) !important; }
 
 /* Version input with icon */
 .versionInputWrap {
@@ -181,7 +181,7 @@
   left: 11px;
   top: 50%;
   transform: translateY(-50%);
-  color: #58a6ff;
+  color: var(--color-info);
   pointer-events: none;
 }
 
@@ -195,9 +195,9 @@
 .titleIcon {
   position: absolute;
   left: 12px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
-  color: #58a6ff;
+  color: var(--color-info);
   pointer-events: none;
   user-select: none;
 }
@@ -207,62 +207,62 @@
 }
 
 .errorMsg {
-  font-size: 11px;
-  color: #f85149;
+  font-size: 12px;
+  color: var(--color-danger);
   margin-top: -2px;
 }
 
 /* ─── Rich text editor wrapper ───────────────────────────── */
 .editorWrap {
-  border: 1px solid #30363d;
+  border: 1px solid var(--color-border);
   border-radius: 6px;
   overflow: hidden;
   transition: border-color 0.15s;
   min-height: 220px;
 }
 
-.editorWrap:focus-within { border-color: #58a6ff; }
-.editorError { border-color: #f85149; }
+.editorWrap:focus-within { border-color: var(--color-info); }
+.editorError { border-color: var(--color-danger); }
 
 /* Override summernote dark chrome to match our palette */
 .editorWrap :global(.note-editor) {
-  background: #0d1117;
+  background: var(--color-surface);
   border: none !important;
 }
 
 .editorWrap :global(.note-toolbar) {
-  background: #161b22 !important;
-  border-bottom: 1px solid #30363d !important;
+  background: var(--color-surface-raised) !important;
+  border-bottom: 1px solid var(--color-border) !important;
 }
 
 .editorWrap :global(.note-btn) {
   background: transparent !important;
-  border-color: #30363d !important;
-  color: #c9d1d9 !important;
+  border-color: var(--color-border) !important;
+  color: var(--color-text) !important;
 }
 
 .editorWrap :global(.note-btn:hover) {
-  background: #21262d !important;
-  color: #e6edf3 !important;
+  background: var(--color-surface-hover) !important;
+  color: var(--color-text) !important;
 }
 
 .editorWrap :global(.note-editable) {
-  background: #0d1117 !important;
-  color: #c9d1d9 !important;
+  background: var(--color-surface) !important;
+  color: var(--color-text) !important;
   min-height: 160px;
   padding: 12px 14px !important;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.7;
 }
 
 .editorWrap :global(.note-placeholder) {
-  color: #484f58 !important;
+  color: var(--color-text-subtle) !important;
   padding: 12px 14px !important;
 }
 
 .editorWrap :global(.note-statusbar) {
-  background: #161b22 !important;
-  border-top: 1px solid #30363d !important;
+  background: var(--color-surface-raised) !important;
+  border-top: 1px solid var(--color-border) !important;
 }
 
 /* ─── Signed row ─────────────────────────────────────────── */
@@ -270,18 +270,18 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 11.5px;
-  color: #7d8590;
-  background: #0d1117;
-  border: 1px solid #30363d;
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 6px;
   padding: 9px 12px;
   flex-shrink: 0;
 }
 
-.lockIcon { color: #3fb950; flex-shrink: 0; }
+.lockIcon { color: var(--color-success); flex-shrink: 0; }
 
-.signedRow strong { color: #58a6ff; }
+.signedRow strong { color: var(--color-info); }
 
 /* ─── Modal footer ───────────────────────────────────────── */
 .modalFooter {
@@ -295,8 +295,8 @@
 .btnCancel {
   background: transparent;
   border: none;
-  color: #7d8590;
-  font-size: 12.5px;
+  color: var(--color-text-muted);
+  font-size: 13.5px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -305,7 +305,7 @@
   transition: color 0.15s;
 }
 
-.btnCancel:hover:not(:disabled) { color: #f85149; }
+.btnCancel:hover:not(:disabled) { color: var(--color-danger); }
 .btnCancel:disabled { opacity: 0.45; cursor: not-allowed; }
 
 .btnSave {
@@ -314,9 +314,9 @@
   gap: 7px;
   padding: 9px 20px;
   border-radius: 6px;
-  background: #0ff;
-  color: #0d1117;
-  font-size: 12.5px;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: 13.5px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.4px;

@@ -288,7 +288,7 @@ export default function TermsPage() {
                       <span className={styles.readyLabel}>Ready for activation</span>
                     )}
                     {t.status === TERM_STATUS.ACTIVE && (
-                      <span className={styles.activeNode}>Active Node</span>
+                      <span className={styles.activeNode}>Current</span>
                     )}
                   </div>
                 </div>

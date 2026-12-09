@@ -104,7 +104,7 @@ export default function CreateTermModal({ onClose, onCreated }) {
         <div className={styles.modalTopBar}>
           <div className={styles.topBarLeft}>
             <span className={styles.envTag}>
-              A2MATEX LEGAL CORE • STAGING ENVIRONMENT
+              Terms &amp; Policy
             </span>
             <span className={styles.draftMode}>
               <span className={styles.draftDot} />
@@ -217,14 +217,8 @@ export default function CreateTermModal({ onClose, onCreated }) {
           <div className={styles.signedRow}>
             <MdLock size={13} className={styles.lockIcon} />
             <span>
-              Signed with Admin Key ID: <strong>A2-SEC-KEY-9941</strong>
-              {user && (
-                <span>
-                  {" "}
-                  ({user.fullName || user.email} •{" "}
-                  {user.roleName || "SuperAdmin"})
-                </span>
-              )}
+              Only admins can see a draft. Users see it after you publish it
+              {user?.fullName ? ` · drafted by ${user.fullName}` : ""}.
             </span>
           </div>
         </div>

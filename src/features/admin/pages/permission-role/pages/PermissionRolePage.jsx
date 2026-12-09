@@ -489,7 +489,7 @@ export default function PermissionRolePage() {
                           width: 5,
                           height: 5,
                           borderRadius: "50%",
-                          background: "#3fb950",
+                          background: "var(--color-success)",
                           display: "inline-block",
                         }}
                       />
@@ -557,7 +557,7 @@ export default function PermissionRolePage() {
                   Status: Active
                 </span>
                 <span className={styles.permEnabledLabel}>
-                  <BsCheckCircleFill size={12} color="#3fb950" />
+                  <BsCheckCircleFill size={12} color="var(--color-success)" />
                   <strong>{draftIds.size}</strong>
                   {permissions.length > 0 ? `/${permissions.length}` : ""}{" "}
                   Permissions Enabled

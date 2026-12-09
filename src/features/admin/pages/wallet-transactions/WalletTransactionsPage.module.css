@@ -13,11 +13,11 @@
 }
 
 .ledgerTable td.credit {
-  color: #4fe081;
+  color: var(--color-success);
 }
 
 .ledgerTable td.debit {
-  color: #ff7b83;
+  color: var(--color-danger);
 }
 
 .accountCell {
