@@ -1,19 +1,35 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
-  FiAlertTriangle,
   FiBox,
-  FiChevronLeft,
-  FiChevronRight,
   FiDownload,
   FiEdit3,
   FiFile,
   FiPower,
   FiRefreshCw,
-  FiSearch,
   FiUploadCloud,
   FiX,
 } from "react-icons/fi";
+import {
+  Alert,
+  Button,
+  Card,
+  ConfirmDialog,
+  Dialog,
+  EmptyState,
+  ErrorState,
+  FormField,
+  IconButton,
+  PageHeader,
+  Pagination,
+  SearchInput,
+  Skeleton,
+  StatusBadge,
+  Tabs,
+  TextField,
+  Textarea,
+  useToast,
+} from "@/common/components/ui";
 import { staticApi } from "@/common/api/static/staticApi";
 import { CHUNK_SIZE, MAX_PARTS_PER_BATCH } from "@/constants/static";
 import { uploadAllChunksWithRecovery } from "../../launcher-release/helpers/upload";
@@ -27,6 +43,7 @@ import {
   parseReleaseList,
   responseData,
 } from "../model/releaseContract";
+import frame from "../../../components/layout/AdminPage.module.css";
 import styles from "./DistributionReleasePage.module.css";
 
 const PAGE_SIZE = 10;
@@ -56,26 +73,21 @@ export default function DistributionReleasePage({ config }) {
   const [detailRefreshKey, setDetailRefreshKey] = useState(0);
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [search, setSearch] = useState("");
-  const [toast, setToast] = useState(null);
   const [editor, setEditor] = useState(null);
   const [confirmAction, setConfirmAction] = useState(null);
   const [mutatingId, setMutatingId] = useState(null);
   const [uploadState, setUploadState] = useState({ status: "idle" });
   const fileInputRef = useRef(null);
   const uploadAbortRef = useRef(null);
-  const toastTimerRef = useRef(null);
   const pendingSelectionRef = useRef(null);
 
-  const showToast = useCallback((type, message) => {
-    window.clearTimeout(toastTimerRef.current);
-    setToast({ type, message });
-    toastTimerRef.current = window.setTimeout(() => setToast(null), 4200);
-  }, []);
+  const toast = useToast();
+  const showToast = useCallback(
+    (type, message) => (type === "error" ? toast.error(message) : toast.success(message)),
+    [toast],
+  );
 
-  useEffect(() => () => {
-    window.clearTimeout(toastTimerRef.current);
-    uploadAbortRef.current?.abort();
-  }, []);
+  useEffect(() => () => uploadAbortRef.current?.abort(), []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -323,138 +335,182 @@ export default function DistributionReleasePage({ config }) {
     setSearchParams(nextPage > 1 ? { page: String(nextPage) } : {});
   };
 
-  const firstResult = list.totalItems ? (list.page - 1) * list.pageSize + 1 : 0;
-  const lastResult = Math.min(list.page * list.pageSize, list.totalItems);
   const isUploading = uploadState.status === "uploading";
 
   return (
-    <div className={styles.page}>
-      <header className={styles.pageHeader}>
-        <div>
-          <span className={styles.eyebrow}>Distribution</span>
-          <h1>{config.productName} Releases</h1>
-          <p>{config.description}</p>
-        </div>
-        <div className={styles.headerActions}>
-          <span className={styles.totalBadge}><FiBox />{loading ? "Loading" : `${list.totalItems} releases`}</span>
-          <button className={styles.secondaryButton} type="button" onClick={() => setRefreshKey((v) => v + 1)} disabled={loading}>
-            <FiRefreshCw /> Refresh
-          </button>
-        </div>
-      </header>
-
-      {config.uploadEnabled ? (
-        <section className={styles.uploadSection}>
-          <div className={styles.sectionHeading}>
-            <div><FiUploadCloud /><span>Register new release</span></div>
-            <span>{config.artifactHint}</span>
-          </div>
-          {uploadState.status === "idle" ? (
-            <button
-              type="button"
-              className={styles.dropZone}
-              onClick={() => fileInputRef.current?.click()}
-              onDragOver={(event) => event.preventDefault()}
-              onDrop={(event) => {
-                event.preventDefault();
-                startUpload(event.dataTransfer.files?.[0]);
-              }}
+    <div className={frame.page}>
+      <div className={frame.inner}>
+        <PageHeader
+          title={`${config.productName} releases`}
+          description={config.description}
+          actions={
+            <Button
+              variant="secondary"
+              leftIcon={<FiRefreshCw />}
+              onClick={() => setRefreshKey((v) => v + 1)}
+              loading={loading}
             >
-              <span className={styles.uploadIcon}><FiUploadCloud /></span>
-              <strong>Drop the {config.productName} artifact here</strong>
-              <small>{config.artifactHint}. The release is registered only after upload completes.</small>
-              <span className={styles.browsePill}>Choose file</span>
-            </button>
-          ) : (
-            <div className={styles.uploadProgress} aria-live="polite">
-              <span className={styles.fileIcon}><FiFile /></span>
-              <div className={styles.uploadFileInfo}>
-                <strong>{uploadState.file?.name}</strong>
-                <span>{formatBytes(uploadState.file?.size)} · {isUploading ? "Uploading" : "Upload complete"}</span>
-                <div className={styles.progressTrack}><span style={{ width: `${uploadState.progress}%` }} /></div>
-              </div>
-              <b>{uploadState.progress}%</b>
-              {isUploading ? (
-                <button type="button" className={styles.iconButton} onClick={cancelUpload} aria-label="Cancel upload"><FiX /></button>
-              ) : (
-                <div className={styles.uploadActions}>
-                  <button type="button" className={styles.secondaryButton} onClick={() => setEditor({ mode: "create", staticFile: uploadState.uploaded })}>Register release</button>
-                  <button type="button" className={styles.iconButton} onClick={cancelUpload} aria-label="Start over"><FiX /></button>
-                </div>
-              )}
-            </div>
-          )}
-          <input
-            ref={fileInputRef}
-            className={styles.hiddenInput}
-            type="file"
-            accept={config.accept}
-            onChange={(event) => {
-              startUpload(event.target.files?.[0]);
-              event.target.value = "";
-            }}
-          />
-        </section>
-      ) : (
-        <div className={styles.dependencyNotice} role="status">
-          <FiAlertTriangle />
-          <div><strong>Artifact registration is waiting on backend support</strong><span>{config.uploadBlockedReason}</span></div>
-        </div>
-      )}
+              Refresh
+            </Button>
+          }
+        />
 
-      <section className={styles.workspace}>
-        <div className={styles.directory}>
-          <div className={styles.directoryHeader}>
-            <div><span className={styles.eyebrow}>Release history</span><h2>Deployed artifacts</h2></div>
-            {!loading && !listError ? <span>{firstResult}–{lastResult} of {list.totalItems}</span> : null}
-          </div>
-          <div className={styles.filters}>
-            <label className={styles.searchField}>
-              <FiSearch />
-              <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Filter this page" />
-            </label>
-            <div className={styles.statusTabs}>
-              {["ALL", "ACTIVE", "INACTIVE"].map((status) => (
-                <button key={status} type="button" className={statusFilter === status ? styles.activeTab : ""} onClick={() => setStatusFilter(status)}>{status === "INACTIVE" ? "Staged" : status[0] + status.slice(1).toLowerCase()}</button>
-              ))}
-            </div>
-          </div>
-
-          <div className={styles.releaseList} aria-live="polite">
-            {loading ? Array.from({ length: 5 }, (_, index) => <div className={styles.skeletonRow} key={index} />) :
-              listError ? <StatePanel error={listError} onRetry={() => setRefreshKey((v) => v + 1)} /> :
-              filteredItems.length === 0 ? <StatePanel message="No releases match this page filter." /> :
-              filteredItems.map((release) => (
-                <button
-                  type="button"
-                  key={release.id}
-                  className={`${styles.releaseRow} ${selectedId === release.id ? styles.selectedRow : ""}`}
-                  onClick={() => setSelectedId(release.id)}
-                >
-                  <span className={styles.releaseGlyph}><FiBox /></span>
-                  <span className={styles.releaseIdentity}>
-                    <span><strong>{release.version}</strong><StatusBadge active={release.isActive} /></span>
-                    <small>{release.originalFileName}</small>
-                    <small>{formatBytes(release.size)} · {formatDate(release.publishedAt || release.createdAt)}</small>
+        {config.uploadEnabled ? (
+          <Card padding="sm">
+            {uploadState.status === "idle" ? (
+              <button
+                type="button"
+                className={styles.drop}
+                onClick={() => fileInputRef.current?.click()}
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  startUpload(event.dataTransfer.files?.[0]);
+                }}
+              >
+                <FiUploadCloud aria-hidden="true" className={styles.dropIcon} />
+                <span className={frame.stack}>
+                  <strong>Upload a new {config.productName} release</strong>
+                  <span className={frame.sub}>
+                    Drop the file here or click to choose. {config.artifactHint}.
                   </span>
-                  <FiChevronRight className={styles.rowChevron} />
-                </button>
-              ))}
-          </div>
-          <div className={styles.pagination}>
-            <span>Page {list.page} of {Math.max(list.totalPages, 1)}</span>
-            <div>
-              <button type="button" onClick={() => changePage(page - 1)} disabled={page <= 1 || loading} aria-label="Previous page"><FiChevronLeft /></button>
-              <button type="button" onClick={() => changePage(page + 1)} disabled={loading || page >= list.totalPages} aria-label="Next page"><FiChevronRight /></button>
-            </div>
-          </div>
-        </div>
+                </span>
+              </button>
+            ) : (
+              <div className={styles.upload} aria-live="polite">
+                <FiFile aria-hidden="true" className={styles.dropIcon} />
+                <div className={styles.uploadInfo}>
+                  <span className={styles.uploadLine}>
+                    <strong>{uploadState.file?.name}</strong>
+                    <span className={frame.sub}>
+                      {formatBytes(uploadState.file?.size)} · {isUploading ? `${uploadState.progress}%` : "Uploaded"}
+                    </span>
+                  </span>
+                  <span className={styles.progress}>
+                    <span style={{ width: `${uploadState.progress}%` }} />
+                  </span>
+                </div>
+                {isUploading ? (
+                  <Button variant="ghost" onClick={cancelUpload}>
+                    Cancel
+                  </Button>
+                ) : (
+                  <span className={frame.badges}>
+                    <Button onClick={() => setEditor({ mode: "create", staticFile: uploadState.uploaded })}>
+                      Add details
+                    </Button>
+                    <IconButton label="Start over" icon={<FiX />} onClick={cancelUpload} />
+                  </span>
+                )}
+              </div>
+            )}
+            <input
+              ref={fileInputRef}
+              hidden
+              type="file"
+              accept={config.accept}
+              onChange={(event) => {
+                startUpload(event.target.files?.[0]);
+                event.target.value = "";
+              }}
+            />
+          </Card>
+        ) : (
+          <Alert tone="info" title="Uploads are not available yet">
+            {config.uploadBlockedReason}
+          </Alert>
+        )}
 
-        <div className={styles.detailPane}>
-          {!selectedId ? <StatePanel message="Select a release to inspect its artifact and lifecycle." /> :
-            detailLoading ? <div className={styles.detailLoading}>{Array.from({ length: 5 }, (_, index) => <div className={styles.skeletonLine} key={index} />)}</div> :
-            detailError ? <StatePanel error={detailError} onRetry={() => setDetailRefreshKey((v) => v + 1)} /> :
-            selected ? (
+        <div className={styles.layout}>
+          <Card padding="none" className={styles.listCard}>
+            <div className={styles.listTools}>
+              <SearchInput
+                label="Filter releases"
+                placeholder="Version or file name"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+              <Tabs
+                id={`${config.kindLabel}-release-status`}
+                label="Status"
+                value={statusFilter}
+                onChange={setStatusFilter}
+                items={[
+                  { id: "ALL", label: "All" },
+                  { id: "ACTIVE", label: "Live" },
+                  { id: "INACTIVE", label: "Not live" },
+                ]}
+              />
+            </div>
+            {loading ? (
+              <div className={styles.listBody}>
+                <Skeleton height={56} />
+                <Skeleton height={56} />
+                <Skeleton height={56} />
+              </div>
+            ) : listError ? (
+              <ErrorState
+                title={listError.status === 403 ? "Permission required" : "Unable to load releases"}
+                message={listError.message}
+                onRetry={listError.retryable ? () => setRefreshKey((v) => v + 1) : undefined}
+              />
+            ) : filteredItems.length === 0 ? (
+              <EmptyState
+                compact
+                icon={<FiBox />}
+                title={list.items.length ? "No matches" : "No releases yet"}
+                description={list.items.length ? "Nothing on this page matches." : "Upload the first installer above."}
+              />
+            ) : (
+              <ul className={styles.list}>
+                {filteredItems.map((release) => (
+                  <li key={release.id}>
+                    <button
+                      type="button"
+                      className={`${styles.item} ${selectedId === release.id ? styles.itemActive : ""}`}
+                      aria-current={selectedId === release.id ? "true" : undefined}
+                      onClick={() => setSelectedId(release.id)}
+                    >
+                      <span className={styles.itemTop}>
+                        <strong>{release.version}</strong>
+                        <LiveBadge active={release.isActive} />
+                      </span>
+                      <span className={frame.sub}>
+                        {formatBytes(release.size)} · {formatDate(release.publishedAt || release.createdAt)}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {!loading && !listError && list.totalPages > 1 ? (
+              <div className={styles.listFoot}>
+                <Pagination
+                  page={list.page}
+                  pageCount={list.totalPages}
+                  total={list.totalItems}
+                  pageSize={list.pageSize}
+                  onChange={changePage}
+                />
+              </div>
+            ) : null}
+          </Card>
+
+          <Card padding="none" className={styles.detailCard}>
+            {!selectedId ? (
+              <EmptyState icon={<FiBox />} title="No release selected" description="Pick a release on the left." />
+            ) : detailLoading ? (
+              <div className={styles.listBody}>
+                <Skeleton height={40} width="40%" />
+                <Skeleton height={120} />
+              </div>
+            ) : detailError ? (
+              <ErrorState
+                title="Unable to load this release"
+                message={detailError.message}
+                onRetry={detailError.retryable ? () => setDetailRefreshKey((v) => v + 1) : undefined}
+              />
+            ) : selected ? (
               <ReleaseDetail
                 release={selected}
                 config={config}
@@ -465,33 +521,40 @@ export default function DistributionReleasePage({ config }) {
                 onToast={showToast}
               />
             ) : null}
+          </Card>
         </div>
-      </section>
+      </div>
 
-      {editor ? <ReleaseEditorDialog editor={editor} config={config} onClose={() => setEditor(null)} onSave={saveEditor} /> : null}
-      {confirmAction ? <ConfirmDialog action={confirmAction} productName={config.productName} onCancel={() => setConfirmAction(null)} onConfirm={runLifecycleAction} /> : null}
-      {toast ? <div className={`${styles.toast} ${toast.type === "error" ? styles.errorToast : ""}`} role="status">{toast.message}</div> : null}
+      {editor ? (
+        <ReleaseEditorDialog editor={editor} config={config} onClose={() => setEditor(null)} onSave={saveEditor} />
+      ) : null}
+      <ConfirmDialog
+        open={Boolean(confirmAction)}
+        onClose={() => setConfirmAction(null)}
+        onConfirm={runLifecycleAction}
+        tone={confirmAction?.type === "deactivate" ? "danger" : "primary"}
+        title={
+          confirmAction
+            ? `${confirmAction.type === "activate" ? "Make" : "Take"} ${config.productName} ${confirmAction.release.version} ${confirmAction.type === "activate" ? "live" : "offline"}?`
+            : ""
+        }
+        description={
+          confirmAction?.type === "activate"
+            ? "It replaces the current live release. To roll back, make an older release live again."
+            : `No ${config.productName} release will be available to download until you make another one live.`
+        }
+        confirmLabel={confirmAction?.type === "activate" ? "Make live" : "Take offline"}
+      />
     </div>
   );
 }
 
-function StatusBadge({ active }) {
-  return <span className={`${styles.statusBadge} ${active ? styles.statusActive : styles.statusStaged}`}><i />{active ? "Active" : "Staged"}</span>;
-}
-
-function StatePanel({ error, message, onRetry }) {
-  return (
-    <div className={styles.statePanel} role={error ? "alert" : undefined}>
-      <span className={styles.stateIcon}>{error ? "!" : <FiBox />}</span>
-      <h3>{error?.status === 403 ? "Administrator permission required" : error ? "Unable to load releases" : "Nothing to show"}</h3>
-      <p>{error?.message ?? message}</p>
-      {onRetry && error?.retryable ? <button type="button" className={styles.secondaryButton} onClick={onRetry}>Try again</button> : null}
-    </div>
-  );
+function LiveBadge({ active }) {
+  return <StatusBadge status={active ? "ACTIVE" : "INACTIVE"} label={active ? "Live" : "Not live"} />;
 }
 
 function ReleaseDetail({ release, config, mutating, onEdit, onActivate, onDeactivate, onToast }) {
-  const handleDownload = async () => {
+  const download = async () => {
     try {
       const response = await staticApi.getFileDownloadUrl(release.staticId);
       const downloadUrl = responseData(response)?.downloadUrl;
@@ -509,42 +572,73 @@ function ReleaseDetail({ release, config, mutating, onEdit, onActivate, onDeacti
   };
 
   return (
-    <article className={styles.detail}>
-      <header className={styles.detailHeader}>
-        <div><span className={styles.eyebrow}>Selected release</span><h2>{release.version}</h2><StatusBadge active={release.isActive} /></div>
-        <div className={styles.detailActions}>
-          <button type="button" className={styles.secondaryButton} onClick={onEdit}><FiEdit3 /> Edit</button>
-          {!release.isActive ? <button type="button" className={styles.primaryButton} onClick={onActivate} disabled={mutating}><FiPower /> Activate</button> : null}
-          {release.isActive && config.supportsDeactivate ? <button type="button" className={styles.dangerButton} onClick={onDeactivate} disabled={mutating}><FiPower /> Deactivate</button> : null}
+    <>
+      <div className={styles.detailHead}>
+        <div className={frame.stack}>
+          <span className={frame.badges}>
+            <h2 className={styles.version}>{release.version}</h2>
+            <LiveBadge active={release.isActive} />
+          </span>
+          <span className={frame.sub}>{release.static.originalFileName}</span>
         </div>
-      </header>
-      <div className={styles.detailContent}>
-        <section className={styles.metadataGrid}>
-          <Metadata label="Artifact" value={release.static.originalFileName} />
-          <Metadata label="Content type" value={release.static.contentType} />
-          <Metadata label="Size" value={`${formatBytes(release.static.size)} (${release.static.size.toLocaleString()} bytes)`} />
-          <Metadata label="Published" value={formatDate(release.publishedAt)} />
-          <Metadata label="Created" value={formatDate(release.createdAt)} />
-          <Metadata label="Updated" value={formatDate(release.updatedAt)} />
-        </section>
-        <section className={styles.notesSection}>
-          <span className={styles.eyebrow}>Release notes</span>
-          {release.releaseNotes ? <p>{release.releaseNotes}</p> : <p className={styles.muted}>No release notes provided.</p>}
+        <span className={frame.badges}>
+          <Button variant="secondary" leftIcon={<FiDownload />} onClick={download}>
+            Download
+          </Button>
+          <Button variant="secondary" leftIcon={<FiEdit3 />} onClick={onEdit}>
+            Edit
+          </Button>
+          {!release.isActive ? (
+            <Button leftIcon={<FiPower />} onClick={onActivate} loading={mutating}>
+              Make live
+            </Button>
+          ) : null}
+          {release.isActive && config.supportsDeactivate ? (
+            <Button variant="danger" leftIcon={<FiPower />} onClick={onDeactivate} loading={mutating}>
+              Take offline
+            </Button>
+          ) : null}
+        </span>
+      </div>
+      <div className={styles.detailBody}>
+        <dl className={frame.fields}>
+          <div>
+            <dt>Size</dt>
+            <dd>{formatBytes(release.static.size)}</dd>
+          </div>
+          <div>
+            <dt>File type</dt>
+            <dd className={frame.mono}>{release.static.contentType}</dd>
+          </div>
+          <div>
+            <dt>Published</dt>
+            <dd>{formatDate(release.publishedAt)}</dd>
+          </div>
+          <div>
+            <dt>Created</dt>
+            <dd>{formatDate(release.createdAt)}</dd>
+          </div>
+          <div>
+            <dt>Updated</dt>
+            <dd>{formatDate(release.updatedAt)}</dd>
+          </div>
+        </dl>
+        <section className={frame.stack}>
+          <h3 className={frame.sectionTitle}>Release notes</h3>
+          {release.releaseNotes ? (
+            <p className={frame.prose}>{release.releaseNotes}</p>
+          ) : (
+            <p className={frame.muted}>No release notes.</p>
+          )}
         </section>
       </div>
-      <footer className={styles.detailFooter}>
-        <button type="button" className={styles.downloadButton} onClick={handleDownload}><FiDownload /><span><strong>Download {release.static.originalFileName}</strong></span></button>
-      </footer>
-    </article>
+    </>
   );
-}
-
-function Metadata({ label, value }) {
-  return <div className={styles.metadata}><span>{label}</span><strong title={value}>{value}</strong></div>;
 }
 
 function ReleaseEditorDialog({ editor, config, onClose, onSave }) {
   const release = editor.release;
+  const creating = editor.mode === "create";
   const [version, setVersion] = useState(release?.version ?? "");
   const [releaseNotes, setReleaseNotes] = useState(release?.releaseNotes ?? "");
   const [error, setError] = useState(null);
@@ -555,7 +649,7 @@ function ReleaseEditorDialog({ editor, config, onClose, onSave }) {
     event.preventDefault();
     const versionError = config.validateVersion(version);
     if (versionError) {
-      setError(versionError);
+      setError({ field: "version", message: versionError });
       return;
     }
     setSaving(true);
@@ -563,40 +657,58 @@ function ReleaseEditorDialog({ editor, config, onClose, onSave }) {
     try {
       await onSave({ version, releaseNotes });
     } catch (saveError) {
-      setError(getReleaseError(saveError, config.kindLabel).message);
-    } finally {
+      setError({ message: getReleaseError(saveError, config.kindLabel).message });
       setSaving(false);
     }
   };
 
   return (
-    <div className={styles.overlay} role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <form className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby="release-dialog-title" onSubmit={submit}>
-        <header><div><span className={styles.eyebrow}>{editor.mode === "create" ? "New release" : "Release metadata"}</span><h2 id="release-dialog-title">{editor.mode === "create" ? `Register ${config.productName}` : `Edit ${release.version}`}</h2></div><button type="button" className={styles.iconButton} onClick={onClose} aria-label="Close dialog"><FiX /></button></header>
-        <div className={styles.dialogBody}>
-          {editor.staticFile ? <div className={styles.artifactSummary}><FiFile /><div><strong>{editor.staticFile.originalFileName}</strong><span>{formatBytes(editor.staticFile.size)}</span></div></div> : null}
-          <label className={styles.dialogField}><span>Version</span><input value={version} onChange={(event) => setVersion(event.target.value)} disabled={!canEditVersion} placeholder={config.versionPlaceholder} autoFocus /></label>
-          {!canEditVersion ? <p className={styles.fieldHelp}>Version and artifact are immutable while this Studio release is active.</p> : null}
-          <label className={styles.dialogField}><span>Release notes</span><textarea value={releaseNotes} onChange={(event) => setReleaseNotes(event.target.value)} rows={7} placeholder="Summarize changes for this release" /></label>
-          {error ? <div className={styles.formError} role="alert">{error}</div> : null}
-        </div>
-        <footer><button type="button" className={styles.secondaryButton} onClick={onClose}>Cancel</button><button type="submit" className={styles.primaryButton} disabled={saving}>{saving ? "Saving…" : editor.mode === "create" ? "Register release" : "Save changes"}</button></footer>
+    <Dialog
+      open
+      onClose={onClose}
+      dismissible={!saving}
+      title={creating ? `New ${config.productName} release` : `Edit ${release.version}`}
+      description={
+        creating && editor.staticFile
+          ? `${editor.staticFile.originalFileName} · ${formatBytes(editor.staticFile.size)}`
+          : undefined
+      }
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose} disabled={saving}>
+            Cancel
+          </Button>
+          <Button type="submit" form="release-editor-form" loading={saving}>
+            {creating ? "Add release" : "Save"}
+          </Button>
+        </>
+      }
+    >
+      <form id="release-editor-form" onSubmit={submit} className={frame.stackLg} noValidate>
+        <TextField
+          label="Version"
+          required
+          data-autofocus
+          value={version}
+          onChange={(event) => {
+            setVersion(event.target.value);
+            setError(null);
+          }}
+          disabled={!canEditVersion}
+          placeholder={config.versionPlaceholder}
+          hint={!canEditVersion ? "A live release keeps its version. Take it offline to change it." : undefined}
+          error={error?.field === "version" ? error.message : undefined}
+        />
+        <FormField label="Release notes" hint={creating ? "New releases are not live until you make them live." : undefined}>
+          <Textarea
+            value={releaseNotes}
+            onChange={(event) => setReleaseNotes(event.target.value)}
+            rows={6}
+            placeholder="What changed in this release"
+          />
+        </FormField>
+        {error && !error.field ? <Alert tone="danger">{error.message}</Alert> : null}
       </form>
-    </div>
+    </Dialog>
   );
 }
-
-function ConfirmDialog({ action, productName, onCancel, onConfirm }) {
-  const activating = action.type === "activate";
-  return (
-    <div className={styles.overlay}>
-      <div className={styles.confirmDialog} role="alertdialog" aria-modal="true" aria-labelledby="confirm-release-title">
-        <span className={styles.confirmIcon}><FiPower /></span>
-        <h2 id="confirm-release-title">{activating ? "Activate" : "Deactivate"} {productName} {action.release.version}?</h2>
-        <p>{activating ? "The currently active release will be replaced. You can roll back later by activating an older release." : "Studio downloads may become unavailable until another release is activated."}</p>
-        <div><button type="button" className={styles.secondaryButton} onClick={onCancel}>Cancel</button><button type="button" className={activating ? styles.primaryButton : styles.dangerButton} onClick={onConfirm}>{activating ? "Activate release" : "Deactivate release"}</button></div>
-      </div>
-    </div>
-  );
-}
-
