@@ -212,3 +212,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* The tinted card needs the stronger muted text to keep 4.5:1. */
+.kpiCard.primary .kpiHint {
+  color: var(--color-text-muted);
+}
