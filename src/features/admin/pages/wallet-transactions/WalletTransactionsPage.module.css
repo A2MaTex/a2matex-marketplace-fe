@@ -1,33 +1,30 @@
-.filterGrid {
+.filters {
+  display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-3);
 }
 
-.ledgerTable td,
-.ledgerTable th {
+.filterActions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.nowrap,
+.amount {
   white-space: nowrap;
 }
 
-.numeric {
-  text-align: right;
+.amount {
   font-variant-numeric: tabular-nums;
 }
 
-.ledgerTable td.credit {
+.credit {
   color: var(--color-success);
 }
 
-.ledgerTable td.debit {
+.debit {
   color: var(--color-danger);
-}
-
-.accountCell {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.accountCell small {
-  opacity: 0.7;
 }
 
 .note {
@@ -40,7 +37,13 @@
 }
 
 @media (max-width: 1100px) {
-  .filterGrid {
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .filters {
     grid-template-columns: minmax(0, 1fr);
   }
 }
