@@ -1,77 +1,107 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { FiBox } from "react-icons/fi";
+import { FiBox, FiCalendar, FiLayers } from "react-icons/fi";
+import styles from "./ProductCard.module.css";
 import { formatMinimumOffer } from "../utils/formatVnd";
 import {
   buildMarketplaceImageUrl,
   selectMarketplaceMedia,
 } from "../utils/marketplaceMedia";
-import styles from "./ProductCard.module.css";
 
-/** Catalog card: cover, icon, name, publisher, summary, starting price and version. */
-const ProductCard = ({ product, showPublisher = true }) => {
+const formatReleaseDate = (value) => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(date);
+};
+
+const ProductCard = ({ product }) => {
   const [failedVisualIds, setFailedVisualIds] = useState(() => new Set());
   const [iconFailed, setIconFailed] = useState(false);
   const { cardVisuals, icon } = selectMarketplaceMedia(product.media);
   const visual = cardVisuals.find((item) => !failedVisualIds.has(item.id)) ?? null;
-  const visualUrl = visual ? buildMarketplaceImageUrl(visual.staticId, "medium") : null;
-  const iconUrl = icon ? buildMarketplaceImageUrl(icon.staticId, "small") : null;
-  const detailUrl = `/products/${product.id}`;
+  const visualUrl = visual
+    ? buildMarketplaceImageUrl(visual.staticId, "medium")
+    : null;
+  const iconUrl = icon
+    ? buildMarketplaceImageUrl(icon.staticId, "small")
+    : null;
+  const publishedAt = formatReleaseDate(product.currentRelease.publishedAt);
 
   return (
     <article className={styles.card}>
+      <Link
+        className={styles.cardLink}
+        to={`/products/${product.id}`}
+        aria-label={`View ${product.name}`}
+      />
+
       <div className={styles.visual}>
         {visualUrl ? (
           <img
             src={visualUrl}
-            alt=""
+            alt={visual.altText ?? product.name}
             loading="lazy"
             decoding="async"
-            onError={() => setFailedVisualIds((current) => new Set(current).add(visual.id))}
+            onError={() => {
+              setFailedVisualIds((current) => new Set(current).add(visual.id));
+            }}
           />
         ) : (
-          <span className={styles.visualFallback} aria-hidden="true">
+          <div className={styles.visualFallback} aria-hidden="true">
             <FiBox />
-          </span>
+          </div>
         )}
+        <span className={styles.version}>v{product.currentRelease.version}</span>
       </div>
 
       <div className={styles.body}>
-        <div className={styles.heading}>
-          <span className={styles.icon} aria-hidden="true">
+        <div className={styles.publisherRow}>
+          <Link
+            className={styles.publisherLink}
+            to={`/publishers/${encodeURIComponent(product.publisher.username)}`}
+          >
+            {product.publisher.displayName}
+          </Link>
+          {publishedAt ? (
+            <span className={styles.releaseDate}>
+              <FiCalendar aria-hidden="true" /> {publishedAt}
+            </span>
+          ) : null}
+        </div>
+        <div className={styles.productSummary}>
+          <div className={styles.productIcon} aria-hidden="true">
             {iconUrl && !iconFailed ? (
-              <img src={iconUrl} alt="" loading="lazy" onError={() => setIconFailed(true)} />
+              <img
+                src={iconUrl}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                onError={() => setIconFailed(true)}
+              />
             ) : (
               <FiBox />
             )}
-          </span>
-          <div className={styles.titleBlock}>
-            <h3 className={styles.title}>
-              {/* The whole card is clickable through this link's ::after. */}
-              <Link to={detailUrl} className={styles.link}>
-                {product.name}
-              </Link>
-            </h3>
-            {showPublisher && (
-              <Link
-                className={styles.publisher}
-                to={`/publishers/${encodeURIComponent(product.publisher.username)}`}
-              >
-                {product.publisher.displayName}
-              </Link>
-            )}
+          </div>
+          <div className={styles.productCopy}>
+            <h2 className={styles.title}>{product.name}</h2>
+            <p className={styles.desc}>{product.shortDescription}</p>
           </div>
         </div>
-
-        <p className={styles.description}>{product.shortDescription}</p>
-
-        <footer className={styles.footer}>
-          <span className={styles.price}>
-            {formatMinimumOffer(product.minimumSubscriptionOffer)}
-          </span>
-          <span className={styles.version}>v{product.currentRelease.version}</span>
-        </footer>
       </div>
+
+      <footer className={styles.footer}>
+        <div className={styles.priceBlock}>
+          <span className={styles.priceLabel}>Subscription</span>
+          <strong>{formatMinimumOffer(product.minimumSubscriptionOffer)}</strong>
+        </div>
+        <span className={styles.detailsLabel}>
+          <FiLayers aria-hidden="true" /> View details
+        </span>
+      </footer>
     </article>
   );
 };

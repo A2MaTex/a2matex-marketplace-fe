@@ -1,62 +1,40 @@
 .page {
+  position: relative;
+  min-height: 100vh;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 9% 72%, var(--lp-p-2a9db5-80, rgba(42, 157, 181, 0.08)), transparent 30%),
+    var(--lp-p-060b12, #060b12);
+}
+
+.searchSection {
+  position: relative;
+  z-index: 4;
+  margin-top: -36px;
+  padding: 0 0 30px;
+  scroll-margin-top: 84px;
+}
+
+.gridSection {
+  position: relative;
+  z-index: 2;
   flex: 1;
-  background: var(--color-bg);
-  color: var(--color-text);
-  font-family: var(--font-sans);
+  scroll-margin-top: 84px;
 }
 
-.catalog {
-  box-sizing: border-box;
-  max-width: var(--content-max);
-  margin: 0 auto;
-  padding: var(--space-10) var(--space-6) var(--space-16);
-  scroll-margin-top: calc(var(--header-height) + var(--space-4));
+.gridSection::before {
+  position: absolute;
+  top: 50px;
+  right: -180px;
+  width: 440px;
+  height: 440px;
+  border-radius: 50%;
+  background: var(--lp-p-3ab7d2-70, rgba(58, 183, 210, 0.07));
+  filter: blur(90px);
+  content: "";
+  pointer-events: none;
 }
 
-.catalogHeader {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--space-4);
-  margin-bottom: var(--space-6);
-}
-
-.catalogTitle {
-  margin: 0;
-  font-size: var(--text-2xl);
-  font-weight: var(--weight-bold);
-}
-
-.catalogMeta {
-  margin: var(--space-1) 0 0;
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-}
-
-.queryChip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 32px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--color-primary-soft-border);
-  border-radius: var(--radius-full);
-  background: var(--color-primary-soft);
-  color: var(--color-primary);
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  cursor: pointer;
-}
-
-.queryChip:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-
-@media (max-width: 768px) {
-  .catalog {
-    padding: var(--space-8) var(--space-4) var(--space-12);
-  }
+@media (max-width: 600px) {
+  .searchSection { margin-top: -22px; padding-bottom: 20px; }
 }
