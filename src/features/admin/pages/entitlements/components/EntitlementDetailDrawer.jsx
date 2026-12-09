@@ -1,25 +1,25 @@
+import { Button, Drawer } from "@/common/components/ui";
 import { formatCommerceDate } from "@/features/commerce/model/date";
 import { auditEntryMeta, formatAuditEvidence } from "../model/safeAuditEvidence";
-import AdminEntitlementDialog from "./AdminEntitlementDialog";
 import AdminEntitlementStatus from "./AdminEntitlementStatus";
-import base from "../../user-manage/page/UserManage.module.css";
+import frame from "../../../components/layout/AdminPage.module.css";
 import styles from "../EntitlementManagementPage.module.css";
 
-const dateTime = (value) =>
-  value ? formatCommerceDate(value, { withTime: true }) : "Not recorded";
+const when = (value) => (value ? formatCommerceDate(value, { withTime: true }) : "—");
 
 const referenceName = (reference, kind) => {
-  if (reference?.status === "loading") return `Loading ${kind}…`;
-  return reference?.name || `${kind} unavailable`;
+  if (reference?.status === "loading") return "…";
+  return reference?.name || `Unknown ${kind}`;
 };
 
-function ReferenceDetail({ reference, kind, id }) {
+const SOURCE = { ORDER: "Purchase", ADMIN: "Granted by an admin" };
+
+function Section({ title, children }) {
   return (
-    <dd className={styles.namedReference}>
-      <strong>{referenceName(reference, kind)}</strong>
-      {reference?.secondary ? <span>{reference.secondary}</span> : null}
-      <code>{id}</code>
-    </dd>
+    <section className={styles.section}>
+      <h3 className={frame.sectionTitle}>{title}</h3>
+      {children}
+    </section>
   );
 }
 
@@ -30,134 +30,134 @@ export default function EntitlementDetailDrawer({
   onClose,
   onRevoke,
 }) {
+  const statusDiffers = entitlement.storedStatus !== entitlement.status;
   return (
-    <AdminEntitlementDialog
-      title="Entitlement record"
-      description="Authoritative server state and append-only audit evidence."
+    <Drawer
+      open
       onClose={onClose}
-      wide
+      width={560}
+      title={`${referenceName(productReference, "product")}`}
+      description={`for ${referenceName(customerReference, "customer")}${customerReference?.secondary ? ` (${customerReference.secondary})` : ""}`}
+      footer={
+        entitlement.storedStatus !== "REVOKED" ? (
+          <Button variant="danger" onClick={onRevoke}>
+            Revoke access
+          </Button>
+        ) : null
+      }
     >
-      <div className={styles.drawerBody}>
-        <section className={styles.recordHero}>
-          <div>
-            <span className={styles.monoLabel}>ENTITLEMENT ID</span>
-            <strong>{entitlement.id}</strong>
-          </div>
-          <AdminEntitlementStatus status={entitlement.status} />
-        </section>
-
-        <section className={styles.statusExplanation}>
-          <div>
-            <span>Display status</span>
-            <AdminEntitlementStatus status={entitlement.status} />
-            <p>Computed and returned by the server for display and access decisions.</p>
-          </div>
-          <div>
-            <span>Stored status</span>
-            <AdminEntitlementStatus
-              status={entitlement.storedStatus}
-              label={`${entitlement.storedStatus} · stored`}
-            />
-            <p>Persisted database value. It may differ when expiry is computed at read time.</p>
-          </div>
-        </section>
-
-        <section className={styles.detailGrid}>
-          <dl>
+      <div className={frame.stackLg}>
+        <Section title="Access">
+          <dl className={frame.facts}>
             <div>
-              <dt>Customer</dt>
-              <ReferenceDetail
-                reference={customerReference}
-                kind="Customer"
-                id={entitlement.customerId}
-              />
+              <dt>Status</dt>
+              <dd>
+                <AdminEntitlementStatus status={entitlement.status} />
+              </dd>
             </div>
-            <div>
-              <dt>Product</dt>
-              <ReferenceDetail
-                reference={productReference}
-                kind="Product"
-                id={entitlement.productId}
-              />
-            </div>
-            <div><dt>Grant source</dt><dd>{entitlement.grantSource}</dd></div>
-            <div><dt>Granted by</dt><dd>{entitlement.grantedById ?? "Order transaction"}</dd></div>
-          </dl>
-          <dl>
-            <div><dt>Starts</dt><dd>{dateTime(entitlement.startsAt)}</dd></div>
-            <div><dt>Expires</dt><dd>{entitlement.expiresAt ? dateTime(entitlement.expiresAt) : "Lifetime"}</dd></div>
-            <div><dt>Created</dt><dd>{dateTime(entitlement.createdAt)}</dd></div>
-            <div><dt>Updated</dt><dd>{dateTime(entitlement.updatedAt)}</dd></div>
-          </dl>
-        </section>
-
-        <section className={styles.commerceEvidence}>
-          <div className={styles.sectionHeading}>
-            <span>Commerce evidence</span>
-            <small>Read-only links retained across Admin resets</small>
-          </div>
-          <dl>
-            <div><dt>Latest Product Offer</dt><dd>{entitlement.latestProductOfferId ?? "Not recorded"}</dd></div>
-            <div><dt>Latest Order</dt><dd>{entitlement.latestOrderId ?? "Not recorded"}</dd></div>
-            <div><dt>One-time purchased</dt><dd>{dateTime(entitlement.oneTimePurchasedAt)}</dd></div>
-          </dl>
-        </section>
-
-        <section className={styles.revokeMetadata}>
-          <div className={styles.sectionHeading}>
-            <span>Revocation metadata</span>
-            {entitlement.storedStatus !== "REVOKED" ? (
-              <button type="button" className={base.dangerButton} onClick={onRevoke}>Revoke access</button>
+            {statusDiffers ? (
+              <div>
+                <dt>Saved status</dt>
+                <dd>
+                  <AdminEntitlementStatus status={entitlement.storedStatus} />
+                </dd>
+              </div>
             ) : null}
-          </div>
-          {entitlement.revokedAt ? (
-            <dl>
-              <div><dt>Revoked at</dt><dd>{dateTime(entitlement.revokedAt)}</dd></div>
-              <div><dt>Actor</dt><dd>{entitlement.revokedById ?? "Unavailable"}</dd></div>
-              <div><dt>Reason</dt><dd>{entitlement.revokedReason ?? "Unavailable"}</dd></div>
-            </dl>
-          ) : (
-            <p>No revocation metadata is present on the server record.</p>
-          )}
-        </section>
+            <div>
+              <dt>Starts</dt>
+              <dd>{when(entitlement.startsAt)}</dd>
+            </div>
+            <div>
+              <dt>Expires</dt>
+              <dd>{entitlement.expiresAt ? when(entitlement.expiresAt) : "Never"}</dd>
+            </div>
+            <div>
+              <dt>Source</dt>
+              <dd>{SOURCE[entitlement.grantSource] ?? entitlement.grantSource}</dd>
+            </div>
+          </dl>
+          {statusDiffers ? (
+            <p className={frame.sub}>
+              The status is worked out when it is read (for example, it has expired), so it can
+              differ from the saved value.
+            </p>
+          ) : null}
+        </Section>
 
-        <section className={styles.auditSection}>
-          <div className={styles.sectionHeading}>
-            <span>Audit timeline</span>
-            <small>{entitlement.auditHistory.length} immutable events</small>
-          </div>
+        <Section title="Purchase">
+          <dl className={frame.facts}>
+            <div>
+              <dt>Last order</dt>
+              <dd className={frame.mono}>{entitlement.latestOrderId ?? "—"}</dd>
+            </div>
+            <div>
+              <dt>Last offer</dt>
+              <dd className={frame.mono}>{entitlement.latestProductOfferId ?? "—"}</dd>
+            </div>
+            <div>
+              <dt>One-time purchase</dt>
+              <dd>{when(entitlement.oneTimePurchasedAt)}</dd>
+            </div>
+          </dl>
+        </Section>
+
+        {entitlement.revokedAt ? (
+          <Section title="Revoked">
+            <dl className={frame.facts}>
+              <div>
+                <dt>When</dt>
+                <dd>{when(entitlement.revokedAt)}</dd>
+              </div>
+              <div>
+                <dt>By</dt>
+                <dd className={frame.mono}>{entitlement.revokedById ?? "—"}</dd>
+              </div>
+              <div>
+                <dt>Reason</dt>
+                <dd>{entitlement.revokedReason ?? "—"}</dd>
+              </div>
+            </dl>
+          </Section>
+        ) : null}
+
+        <Section title={`History (${entitlement.auditHistory.length})`}>
           {entitlement.auditHistory.length === 0 ? (
-            <p className={styles.muted}>No audit events were returned.</p>
+            <p className={frame.muted}>No changes recorded.</p>
           ) : (
-            <ol className={styles.timeline}>
+            <ol className={frame.timeline}>
               {entitlement.auditHistory.map((entry, index) => {
                 const meta = auditEntryMeta(entry);
                 return (
-                  <li key={`${entry.actedAt}-${entry.action}-${index}`}>
-                    <div className={styles.timelineDot} aria-hidden="true" />
-                    <div className={styles.timelineCard}>
-                      <header>
-                        <strong>{String(meta.title)}</strong>
-                        <time dateTime={meta.timestamp}>{dateTime(meta.timestamp)}</time>
-                      </header>
-                      <p className={styles.auditReason}>{meta.reason}</p>
-                      <p>Actor · <code>{meta.actor}</code></p>
-                      <div className={styles.evidenceGrid}>
-                        {meta.before !== null ? (
-                          <div><span>Before</span><pre>{formatAuditEvidence(meta.before)}</pre></div>
-                        ) : null}
-                        {meta.after !== null ? (
-                          <div><span>After</span><pre>{formatAuditEvidence(meta.after)}</pre></div>
-                        ) : null}
-                      </div>
-                    </div>
+                  <li key={`${entry.actedAt}-${entry.action}-${index}`} className={styles.event}>
+                    <span className={frame.stack}>
+                      <strong>{String(meta.title)}</strong>
+                      <span className={frame.sub}>{meta.reason}</span>
+                      <span className={frame.sub}>
+                        By <span className={frame.mono}>{meta.actor}</span> · {when(meta.timestamp)}
+                      </span>
+                      {meta.before !== null || meta.after !== null ? (
+                        <details className={styles.evidence}>
+                          <summary>Before / after</summary>
+                          {meta.before !== null ? (
+                            <pre className={frame.pre}>{formatAuditEvidence(meta.before)}</pre>
+                          ) : null}
+                          {meta.after !== null ? (
+                            <pre className={frame.pre}>{formatAuditEvidence(meta.after)}</pre>
+                          ) : null}
+                        </details>
+                      ) : null}
+                    </span>
                   </li>
                 );
               })}
             </ol>
           )}
-        </section>
+        </Section>
+
+        <p className={frame.sub}>
+          ID <span className={frame.mono}>{entitlement.id}</span>
+        </p>
       </div>
-    </AdminEntitlementDialog>
+    </Drawer>
   );
 }
