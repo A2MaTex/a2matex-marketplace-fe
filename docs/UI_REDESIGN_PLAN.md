@@ -250,9 +250,22 @@ Branch `feat/khuyentv-ui-redesign-phase6a`, one commit per page, in the §13.2 o
 - **Removed:** `UserManage.module.css` (1,174 lines), `AdminSubmissionReview.module.css`, `AdminProductGovernance.module.css`, `AdminPublisherModeration.module.css`, `RequireRole.module.css`, `CreateTermModal.module.css`, the old entitlement dialog shell and the submission filter/dialog components. Every other page CSS was replaced by a much smaller module.
 - **Colours:** the one hard-coded colour is the white behind the VietQR image on System Settings, kept so the code scans in dark mode.
 - **Checks:** lint is clean for every admin file and the build passes. Contrast and overflow audits run on all admin pages in light and dark. Every create/edit/confirm dialog was opened headlessly in both themes. Screenshots are in `redesign-screenshots/2026-12-09-phase6a/`.
-- **Not yet verified:**
-  - Each admin action (ban, grant, revoke, save role, publish term, save setting, upload release) has not yet been run end to end against the local backend (§13.5).
-  - The release list and detail could not be seen with data, because the local DB has no Launcher/Studio releases.
+- **Admin actions (09/12/2026, local backend):** ran through the UI, each ending in a toast. Screenshots are in `redesign-screenshots/2026-12-09-phase6a-actions/`.
+  - Ban / unban a user.
+  - Grant / revoke access.
+  - Create a role, save its permissions, remove all, delete the role.
+  - Save the commission setting.
+  - Suspend / reactivate a product.
+  - Block / unblock a publisher.
+  - Request changes on a submission.
+  - Mark a withdrawal paid.
+  - Publish a term.
+  - Fix made: the roles list showed "0 permissions" for roles whose count was not loaded.
+- **Not run on purpose:** approving a submission (it starts a build) and uploading a Launcher/Studio release. Both write to the object storage the local backend uses, which is a Cloudflare R2 bucket and may be shared with production. Release lists are still unseen with data.
+- **To log, not fix:**
+  - Role permissions are cached in Redis with no expiry. After a DB reset the cache served an old permission list.
+  - One seeded workflow revision has no `contentHash`, so its submission (`30e831e0…`) cannot be opened: the FE contract check rejects the whole response.
+  - The submission page uses US date format ("Dec 8, 2026, 4:30 PM") while the other admin pages use "8 Dec 2026, 16:30".
 
 ## 14. Risks and open questions
 
