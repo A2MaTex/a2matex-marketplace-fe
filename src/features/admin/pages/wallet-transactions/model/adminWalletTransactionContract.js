@@ -29,7 +29,15 @@ export const WALLET_TRANSACTION_TYPE_LABELS = {
   WITHDRAWAL_REVERSAL: "Withdrawal reversal",
 };
 
+// Ví nào của người dùng — rỗng khi dòng thuộc ví sàn. Sau khi BE tách ví (spec 014), loại
+// bút toán KHÔNG còn suy ra được ví: một dòng EARNING ghi trước ngày tách thuộc ví MAIN.
+export const USER_WALLET_LABELS = {
+  MAIN: "Purchase wallet",
+  EARNING: "Sales wallet",
+};
+
 const TYPE_VALUES = new Set(WALLET_TRANSACTION_TYPES);
+const USER_WALLET_VALUES = new Set(Object.keys(USER_WALLET_LABELS));
 const DIRECTION_VALUES = new Set(["CREDIT", "DEBIT"]);
 
 const own = (record, key) => Object.prototype.hasOwnProperty.call(record, key);
@@ -98,6 +106,12 @@ const parseEntry = (value, label) => {
   return {
     id: uuid(entry.id, `${label}.id`),
     userId: requiredNullable(entry, "userId", `${label}.userId`, uuid),
+    userWallet: requiredNullable(
+      entry,
+      "userWallet",
+      `${label}.userWallet`,
+      (value, fieldLabel) => enumValue(value, USER_WALLET_VALUES, fieldLabel),
+    ),
     systemAccount: requiredNullable(
       entry,
       "systemAccount",

@@ -16,6 +16,7 @@ import { usePurchase } from "@/features/commerce/hooks/usePurchase";
 import { useAuthStore } from "@/features/auth/store/authStore";
 import TopUpModal from "@/features/profile/components/top-up/TopUpModal";
 import LicenseTier from "../../components/LicenseTier";
+import { spendableBalance } from "@/features/commerce/model/money";
 import PricingPanel from "../../components/PricingPanel";
 import ProductMediaGallery from "../../components/ProductMediaGallery";
 import SafeProductContent from "../../components/SafeProductContent";
@@ -245,7 +246,7 @@ export default function ProductDetailPage() {
                 productId={product.id}
                 purchase={purchase}
                 isAuthenticated={isAuthenticated}
-                balance={user?.balance ?? "0"}
+                balance={spendableBalance(user)}
                 activeEntitlements={activeEntitlements}
                 currentOfferId={currentOfferId}
                 accessLoading={accessLoading}
@@ -260,13 +261,17 @@ export default function ProductDetailPage() {
       <PurchaseConfirmationDialog
         product={product}
         purchase={purchase}
-        balance={user?.balance ?? "0"}
+        balance={spendableBalance(user)}
         returnTo={`/products/${product.id}`}
       />
 
       {purchase.topUpOpen ? (
         <TopUpModal
-          balance={purchase.latestBalance ?? user?.balance ?? "0"}
+          // CỐ Ý là ví mua hàng, KHÔNG phải tổng: TopUpModal so số dư cũ với mới để biết
+          // tiền đã về chưa. Đưa tổng vào đây là nó báo "đã nạp xong" ngay lập tức.
+          balance={user?.balance ?? "0"}
+          // Con số HIỂN THỊ thì là tổng, để khớp với "Available balance" ở dialog ngay dưới.
+          displayBalance={spendableBalance(user)}
           onClose={purchase.closeTopUp}
           onBalanceChanged={purchase.markTopUpCompleted}
         />

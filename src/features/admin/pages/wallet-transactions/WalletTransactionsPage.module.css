@@ -12,6 +12,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* `.table th` ở stylesheet dùng chung đặt text-align: left và THẮNG `.numeric` vì nó có
+   thêm một selector phần tử. Không có dòng này thì tiêu đề cột số nằm trái còn số nằm
+   phải — đúng cái lệch nhìn thấy trên màn hình. */
+.ledgerTable th.numeric {
+  text-align: right;
+}
+
 .ledgerTable td.credit {
   color: #4fe081;
 }
@@ -43,4 +50,42 @@
   .filterGrid {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+/* Id bấm để chép. Trông như chữ thường cho tới khi rê chuột vào — bảng đã dày, thêm nút
+   nổi bật nữa thì rối. */
+.copyId {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.copyId svg {
+  flex: none;
+  opacity: 0;
+  font-size: 12px;
+  transition: opacity 0.12s ease;
+}
+
+.copyId:hover svg,
+.copyId:focus-visible svg {
+  opacity: 0.75;
+}
+
+.copyId:hover span,
+.copyId:focus-visible span {
+  color: #59e4f2;
+  text-decoration: underline;
+}
+
+.copyStrong span {
+  font-weight: 700;
+  color: #cfe6f2;
 }

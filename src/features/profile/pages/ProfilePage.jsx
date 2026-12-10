@@ -43,7 +43,7 @@ import GENDER from "@/constants/gender";
 import { authApi } from "@/features/auth/api/authApi";
 import { getApiErrorMessage, getErrorMessage } from "@lib/errorMessageHandler";
 import { useNavigate } from "react-router-dom";
-import { formatBalance } from "@/features/commerce/model/money";
+import { formatBalance, spendableBalance } from "@/features/commerce/model/money";
 // DEF-035
 
 const SOCIAL_FIELDS = [
@@ -81,6 +81,7 @@ const EMPTY_PROFILE = {
   instagram: "",
   avatarStaticId: null,
   balance: 0,
+  earningBalance: 0,
   createdAt: null,
   roles: [],
 };
@@ -151,7 +152,14 @@ const ProfilePage = () => {
         email: form.email || null,
       };
       await profileApi.updateMyProfile(payload);
-      const committedProfile = { ...form };
+      // Số dư KHÔNG đi theo form: nó không sửa được ở màn này, mà `form` có thể còn là
+      // EMPTY_PROFILE nếu lần tải hồ sơ đầu tiên hỏng (chỗ đó chỉ hiện toast). Để nó đi
+      // theo thì một lần Lưu sẽ ghi 0 đè lên số dư thật, và Header tụt về 0 theo.
+      const committedProfile = {
+        ...form,
+        balance: profile.balance,
+        earningBalance: profile.earningBalance,
+      };
       let committedAvatar = avatar;
 
       if (payload.avatarStaticId) {
@@ -378,13 +386,25 @@ const ProfilePage = () => {
                 ACCOUNT BALANCE
                 <MdOutlineAccountBalanceWallet color="#59e4f2" size={18} />
               </div>
+              {/* Con số lớn là TỔNG tiêu được. Hai dòng dưới tách rõ phần nào rút ra
+                  được: ví mua hàng là tiền nạp vào, không rút ra tiền mặt được. */}
               <div className={styles.balanceAmount}>
-                {formatBalance(profile.balance ?? 0)}
+                {formatBalance(spendableBalance(profile))}
                 <span className={styles.balanceCurrency}>VND</span>
               </div>
-              <p className={styles.balanceFuel}>
-                Available Fuel:{" "}
-                {profile.balance ?? 0} CR
+              <p className={styles.walletBreakdown}>
+                <span>
+                  Top-ups
+                  <em>not withdrawable</em>
+                </span>
+                <strong>{formatBalance(profile.balance ?? 0)}</strong>
+              </p>
+              <p className={styles.walletBreakdown}>
+                <span>
+                  Sales earnings
+                  <em>withdrawable</em>
+                </span>
+                <strong>{formatBalance(profile.earningBalance ?? 0)}</strong>
               </p>
               <button
                 className={styles.topUpBtn}
@@ -667,6 +687,7 @@ const ProfilePage = () => {
       {showTopUpModal && (
         <TopUpModal
           balance={profile.balance ?? 0}
+          displayBalance={spendableBalance(profile)}
           onClose={() => setShowTopUpModal(false)}
           onBalanceChanged={(newBalance) => {
             setProfile((prev) => ({ ...prev, balance: newBalance }));
