@@ -12,7 +12,7 @@ import Button from "../common/Button";
 import logo from "@/assets/text-logo.svg";
 import { Avatar } from "../common/Avatar";
 import ROLE from "@/constants/roles";
-import { formatBalance } from "@/features/commerce/model/money";
+import { formatBalance, spendableBalance } from "@/features/commerce/model/money";
 
 const NAV_ITEMS = [
   { label: "Marketplace", to: "/" },
@@ -136,7 +136,7 @@ const Header = ({ user, avatar }) => {
               <IoCashOutline />
             </span>
             <span className={styles.creditsValue}>
-              {formatBalance(user?.balance ?? 0)}
+              {formatBalance(spendableBalance(user))}
             </span>
             <span className={styles.creditsCurrency}>CR</span>
           </div>

@@ -20,6 +20,11 @@ const TopUpModal = ({
   balance,
   onClose,
   onBalanceChanged,
+  // `balance` là MỐC SO SÁNH (ví mua hàng — thứ nạp tiền làm đổi), còn con số HIỂN THỊ phải
+  // là tổng hai ví, cùng thước đo với "Available balance" ở dialog mua hàng. Một prop không
+  // kham được hai việc: trước đây chúng trùng nhau nên không lộ, sau khi tách ví thì người
+  // có 500k ví bán và 0 ví mua sẽ thấy dialog nói 500.000 còn modal nạp tiền nói 0.
+  displayBalance,
   onTopUpSuccess,
 }) => {
   const [amount, setAmount] = useState("");
@@ -46,15 +51,24 @@ const TopUpModal = ({
     pollIntervalRef.current = setInterval(async () => {
       try {
         const res = await axiosInstance.get(getMeUrl);
-        const newBalance = normalizeDecimalString(res.data.data.balance);
+        const profile = res.data.data;
+        // So sánh trên VÍ MUA HÀNG: nạp tiền chỉ làm đổi ví này. So trên tổng sẽ bị tiền
+        // bán hàng về làm nhiễu, và báo "đã nạp xong" khi chưa có đồng nào vào.
+        const newBalance = normalizeDecimalString(profile.balance);
         if (newBalance !== normalizeDecimalString(initialBalance)) {
           clearInterval(pollIntervalRef.current);
           setPolling(false);
           try {
-            await userApi.getMyProfile();
+            // forceRefresh: KHÔNG có nó thì lời gọi này có thể ăn lại một request đang bay
+            // được bắt đầu TRƯỚC khi tiền về, và store giữ nguyên số cũ trong khi modal đã
+            // báo "nạp xong".
+            await userApi.getMyProfile({ forceRefresh: true });
           } catch (profileError) {
             console.error("Balance refresh error:", profileError);
           }
+          // Báo lên VÍ MUA HÀNG, đúng thứ vừa đổi. KHÔNG báo tổng hai ví: ProfilePage ghi
+          // thẳng con số này vào `profile.balance`, nên đưa tổng vào là thẻ số dư cộng
+          // phần ví bán hàng LẦN THỨ HAI và hiện số cao hơn thực tế.
           (onBalanceChanged ?? onTopUpSuccess)?.(newBalance);
         }
       } catch (err) {
@@ -129,7 +143,7 @@ const TopUpModal = ({
         <div className={styles.header}>
           <div className={styles.headerContain}>
             <span className={styles.balancePill}>
-              YOUR BALANCE: {formatBalance(balance)} VND
+              YOUR BALANCE: {formatBalance(displayBalance ?? balance)} VND
             </span>
             <h2 className={styles.title}>Top-up To Your Account</h2>
           </div>
