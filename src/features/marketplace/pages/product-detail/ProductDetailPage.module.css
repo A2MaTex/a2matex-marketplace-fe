@@ -5,7 +5,7 @@
 .breadcrumb a { color: #7c899f; text-decoration: none; }
 .breadcrumb a:hover { color: #75e7dc; }
 .breadcrumb span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.heroCard { display: flex; align-items: flex-start; gap: 26px; padding: 38px 0 52px; border-bottom: 1px solid rgba(117, 174, 192, 0.19); }
+.heroCard { position: relative; display: flex; align-items: flex-start; gap: 26px; padding: 38px 0 52px; border-bottom: 1px solid rgba(117, 174, 192, 0.19); }
 .productIcon { display: grid; width: 92px; height: 92px; flex: 0 0 92px; place-items: center; overflow: hidden; border-radius: 25px; background: radial-gradient(circle at 20% 20%, rgba(102, 231, 218, 0.19), transparent 56%), #101a25; box-shadow: inset 0 0 0 1px rgba(102, 231, 218, 0.2), 0 22px 54px rgba(0, 0, 0, 0.24); color: #72ded4; font-size: 34px; transform: rotate(-2deg); }
 .productIcon img { width: 100%; height: 100%; object-fit: cover; }
 .heroCopy { min-width: 0; }

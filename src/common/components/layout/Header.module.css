@@ -530,8 +530,11 @@
 }
 
 @media (max-width: 390px) {
+  .logo { width: 96px; }
+  .right { gap: 5px; }
+  .commerceLink { width: 30px; }
   .credits {
-    width: 38px;
+    width: 32px;
     padding: 0;
     justify-content: center;
   }

@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
   IoCubeOutline,
   IoCashOutline,
+  IoFlagOutline,
   IoPersonCircleOutline,
   IoReceiptOutline,
   IoSearchOutline,
@@ -105,7 +106,7 @@ const Header = ({ user, avatar }) => {
           </form>
 
           {user ? (
-            <nav className={styles.commerceNav} aria-label="Account commerce">
+            <nav className={styles.commerceNav} aria-label="Account links">
               <NavLink
                 to="/my-products"
                 className={({ isActive }) =>
@@ -127,6 +128,17 @@ const Header = ({ user, avatar }) => {
               >
                 <IoReceiptOutline aria-hidden="true" />
                 <span>Orders</span>
+              </NavLink>
+              <NavLink
+                to="/reports"
+                className={({ isActive }) =>
+                  `${styles.commerceLink} ${isActive ? styles.commerceLinkActive : ""}`
+                }
+                aria-label="Reports"
+                title="Reports"
+              >
+                <IoFlagOutline aria-hidden="true" />
+                <span>Reports</span>
               </NavLink>
             </nav>
           ) : null}

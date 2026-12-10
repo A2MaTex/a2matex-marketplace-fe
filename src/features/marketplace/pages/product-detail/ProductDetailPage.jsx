@@ -14,6 +14,7 @@ import PurchaseConfirmationDialog from "@/features/commerce/components/PurchaseC
 import { useProductAccess } from "@/features/commerce/hooks/useProductAccess";
 import { usePurchase } from "@/features/commerce/hooks/usePurchase";
 import { useAuthStore } from "@/features/auth/store/authStore";
+import ProductReportEntry from "@/features/reports/ProductReportEntry";
 import TopUpModal from "@/features/profile/components/top-up/TopUpModal";
 import LicenseTier from "../../components/LicenseTier";
 import { spendableBalance } from "@/features/commerce/model/money";
@@ -156,6 +157,7 @@ export default function ProductDetailPage() {
     product.offers.find((offer) => offer.id === currentOfferId) ??
     defaultOffer;
   const publishedAt = formatPublishedDate(product.currentRelease.publishedAt);
+  const productIcon = selectMarketplaceMedia(product.media).icon;
 
   return (
     <main className={styles.page}>
@@ -187,6 +189,18 @@ export default function ProductDetailPage() {
               <span><FiCalendar aria-hidden="true" /> {publishedAt}</span>
             </div>
           </div>
+          {isAuthenticated ? (
+            <ProductReportEntry
+              key={`${user?.id ?? ""}:${product.id}`}
+              product={{
+                id: product.id,
+                name: product.name,
+                publisher: product.publisher.displayName || product.publisher.username,
+                thumbnail: productIcon ? buildMarketplaceImageUrl(productIcon.staticId, "small") : null,
+              }}
+              purchaseRevision={currentOrder?.id ?? ""}
+            />
+          ) : null}
         </header>
 
         <div className={selectedOffer ? styles.layout : styles.singleLayout}>

@@ -1,4 +1,7 @@
 import { Navigate } from "react-router-dom";
+import RequireRole from "@/features/auth/components/RequireRole";
+import ReceivedReportsPage from "@/features/reports/ReceivedReportsPage";
+import ROLE from "@/constants/roles";
 import PublisherHubLayout from "../components/PublisherHubLayout/PublisherHubLayout";
 import ProjectsDraftsPage from "../pages/projects/ProjectsDraftsPage";
 import CreateProductPage from "../pages/products/CreateProductPage";
@@ -55,6 +58,11 @@ export default function publisherRoutes() {
         {
           path: "submissions",
           element: <SubmissionsPage />,
+        },
+        {
+          path: "reports",
+          element: <RequireRole role={ROLE.PUBLISHER} accessLabel="Publisher" />,
+          children: [{ index: true, element: <ReceivedReportsPage inbox="publisher" /> }],
         },
         {
           path: "submissions/new",

@@ -3,6 +3,7 @@ import {
   FiActivity,
   FiBox,
   FiCreditCard,
+  FiFlag,
   FiGitBranch,
   FiLayers,
   FiPackage,
@@ -20,7 +21,10 @@ const navigationGroups = [
   },
   {
     label: "Deployment & ops",
-    items: [{ label: "Release Versions", to: "releases", icon: FiPackage }],
+    items: [
+      { label: "Release Versions", to: "releases", icon: FiPackage },
+      { label: "Reports", to: "reports", icon: FiFlag },
+    ],
   },
   {
     label: "Config & logs",

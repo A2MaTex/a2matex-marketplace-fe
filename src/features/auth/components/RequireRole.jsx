@@ -4,7 +4,7 @@ import { userApi } from "@api/user/userApi";
 import { useAuthStore } from "../store/authStore";
 import styles from "./RequireRole.module.css";
 
-export default function RequireRole({ role }) {
+export default function RequireRole({ role, accessLabel = "Administrator" }) {
   const user = useAuthStore((state) => state.user);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const location = useLocation();
@@ -44,7 +44,7 @@ export default function RequireRole({ role }) {
     return (
       <main className={styles.state} aria-live="polite" aria-busy="true">
         <span className={styles.spinner} aria-hidden="true" />
-        <p>Checking administrator access…</p>
+        <p>Checking {accessLabel.toLowerCase()} access…</p>
       </main>
     );
   }
@@ -54,7 +54,7 @@ export default function RequireRole({ role }) {
     return (
       <main className={styles.state}>
         <span className={styles.code}>403</span>
-        <h1>Administrator access required</h1>
+        <h1>{accessLabel} access required</h1>
         <p>
           This page is hidden by the client for clarity. The API remains the
           security boundary and will reject unauthorized requests.

@@ -3,6 +3,7 @@ import Violation from "../pages/violations/page/Violation";
 import RevenuePayout from "../pages/revenue-payout/page/RevenuePayout";
 import AuditLog from "../pages/audit/page/AuditLog";
 import { Navigate } from "react-router-dom";
+import ReceivedReportsPage from "@/features/reports/ReceivedReportsPage";
 import AdminSubmissionsPage from "../pages/submission-review/page/AdminSubmissionsPage";
 import AdminSubmissionDetailPage from "../pages/submission-review/page/AdminSubmissionDetailPage";
 import AdminSubmissionWorkflowPage from "../pages/submission-review/page/AdminSubmissionWorkflowPage";
@@ -80,6 +81,10 @@ export default function adminRoutes() {
     {
       path: "/admin/submissions",
       element: <AdminSubmissionsPage />,
+    },
+    {
+      path: "/admin/reports",
+      element: <ReceivedReportsPage inbox="admin" />,
     },
     {
       path: "/admin/submissions/:submissionId",

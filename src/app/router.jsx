@@ -19,6 +19,7 @@ import RequireAuth from "@/features/auth/components/RequireAuth";
 import MyProductsPage from "@/features/commerce/pages/MyProductsPage";
 import OrdersPage from "@/features/commerce/pages/OrdersPage";
 import OrderDetailPage from "@/features/commerce/pages/OrderDetailPage";
+import CustomerReportsPage, { CreateSystemReportPage, CustomerReportsLayout } from "@/features/reports/CustomerReportsPage";
 import RequireRole from "@/features/auth/components/RequireRole";
 import ROLE from "@/constants/roles";
 
@@ -82,6 +83,14 @@ export const router = createBrowserRouter([
           {
             path: "/orders/:orderId",
             element: <OrderDetailPage />,
+          },
+          {
+            path: "/reports",
+            element: <CustomerReportsLayout />,
+            children: [
+              { index: true, element: <CustomerReportsPage /> },
+              { path: "create", element: <CreateSystemReportPage /> },
+            ],
           },
         ],
       },
