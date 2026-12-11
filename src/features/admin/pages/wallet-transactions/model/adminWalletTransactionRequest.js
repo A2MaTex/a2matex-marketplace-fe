@@ -1,4 +1,8 @@
 import { isCommerceUuid } from "@/features/commerce/model/commerceContract";
+import {
+  marketplaceDayEndExclusive,
+  marketplaceDayStart,
+} from "@/features/commerce/model/date";
 import { WALLET_TRANSACTION_TYPES } from "./adminWalletTransactionContract";
 
 export const LEDGER_PAGE_SIZE = 20;
@@ -6,14 +10,6 @@ export const LEDGER_PAGE_SIZE = 20;
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 const isDay = (value) => DAY_PATTERN.test(value) && !Number.isNaN(Date.parse(value));
-
-// `to` của API so sánh `lt`, nên ngày người dùng chọn phải đẩy sang 00:00 hôm sau thì
-// mới bao trọn ngày đó.
-const exclusiveEnd = (day) => {
-  const date = new Date(`${day}T00:00:00.000Z`);
-  date.setUTCDate(date.getUTCDate() + 1);
-  return date.toISOString();
-};
 
 export const readLedgerFilters = (searchParams) => ({
   userId: searchParams.get("userId") ?? "",
@@ -36,6 +32,6 @@ export const buildLedgerQuery = ({ page, filters }) => ({
   limit: LEDGER_PAGE_SIZE,
   ...(filters.userId ? { userId: filters.userId } : {}),
   ...(filters.type ? { types: filters.type } : {}),
-  ...(filters.from ? { from: new Date(`${filters.from}T00:00:00.000Z`).toISOString() } : {}),
-  ...(filters.to ? { to: exclusiveEnd(filters.to) } : {}),
+  ...(filters.from ? { from: marketplaceDayStart(filters.from) } : {}),
+  ...(filters.to ? { to: marketplaceDayEndExclusive(filters.to) } : {}),
 });
