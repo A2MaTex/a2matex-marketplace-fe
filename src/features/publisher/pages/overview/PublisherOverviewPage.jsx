@@ -201,8 +201,8 @@ export default function PublisherOverviewPage() {
 
         <div className={frame.stats}>
           <StatCard
-            label="Balance"
-            value={`${formatBalance(user?.balance ?? "0")} VND`}
+            label="Withdrawable"
+            value={`${formatBalance(user?.earningBalance ?? "0")} VND`}
             hint={
               <Link to="/publisher/earnings" className={styles.more}>
                 Withdraw <FiArrowRight aria-hidden="true" />

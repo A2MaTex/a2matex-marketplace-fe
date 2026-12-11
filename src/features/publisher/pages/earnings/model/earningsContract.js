@@ -73,11 +73,17 @@ const parseWithdrawal = (item, index = 0) => ({
 export const parseWithdrawalPage = (payload) =>
   page(payload?.data, parseWithdrawal, "withdrawals");
 
-/** POST /withdrawals and POST /withdrawals/:id/cancel */
+/**
+ * POST /withdrawals and POST /withdrawals/:id/cancel.
+ * Withdrawals move the sales wallet only, so the API answers `earningBalanceAfter`.
+ */
 export const parseWithdrawalMutation = (payload) => {
   const data = payload?.data;
   if (!data) throw new EarningsContractError("The withdrawal response is invalid.");
-  return { ...parseWithdrawal(data), balanceAfter: amount(data.balanceAfter, "balanceAfter") };
+  return {
+    ...parseWithdrawal(data),
+    earningBalanceAfter: amount(data.earningBalanceAfter, "earningBalanceAfter"),
+  };
 };
 
 /** "1234" → "**** 1234": bank account numbers are only shown masked in lists. */

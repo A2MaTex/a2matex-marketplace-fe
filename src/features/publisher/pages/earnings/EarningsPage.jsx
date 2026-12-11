@@ -62,7 +62,8 @@ function WithdrawalDetails({ withdrawal }) {
 export default function EarningsPage() {
   const toast = useToast();
   const user = useAuthStore((s) => s.user);
-  const balance = user?.balance ?? "0";
+  // Only the sales wallet can be withdrawn; top-ups stay in the purchase wallet.
+  const balance = user?.earningBalance ?? "0";
   const [tab, setTab] = useState(TABS.SALES);
   const [salesPage, setSalesPage] = useState(1);
   const [withdrawalPage, setWithdrawalPage] = useState(1);
@@ -92,14 +93,14 @@ export default function EarningsPage() {
     { initialData: emptyPage, errorMessage: "Unable to load your withdrawals." },
   );
 
-  const setBalance = (next) => {
+  const setEarningBalance = (next) => {
     const store = useAuthStore.getState();
-    if (store.user) store.setUser({ ...store.user, balance: next });
+    if (store.user) store.setUser({ ...store.user, earningBalance: next });
   };
 
   const onCreated = (withdrawal) => {
     setRequestOpen(false);
-    setBalance(withdrawal.balanceAfter);
+    setEarningBalance(withdrawal.earningBalanceAfter);
     setTab(TABS.WITHDRAWALS);
     setWithdrawalPage(1);
     withdrawals.refetch();
@@ -111,9 +112,9 @@ export default function EarningsPage() {
     try {
       const response = await earningsApi.cancelWithdrawal(cancelTarget.id);
       const result = parseWithdrawalMutation(response.data);
-      setBalance(result.balanceAfter);
+      setEarningBalance(result.earningBalanceAfter);
       withdrawals.refetch();
-      toast.success("Withdrawal cancelled", `${vnd(result.amount)} is back in your balance.`);
+      toast.success("Withdrawal cancelled", `${vnd(result.amount)} is back in your sales earnings.`);
       setCancelTarget(null);
     } catch (error) {
       toast.error("Could not cancel", toEarningsError(error, "Please try again.").message);
@@ -139,9 +140,9 @@ export default function EarningsPage() {
 
         <div className={frame.stats}>
           <StatCard
-            label="Available balance"
+            label="Withdrawable balance"
             value={vnd(balance)}
-            hint="Ready to withdraw"
+            hint="Sales earnings, ready to withdraw"
             icon={<FiCreditCard />}
           />
           <StatCard
@@ -343,7 +344,7 @@ export default function EarningsPage() {
         title="Cancel this withdrawal?"
         description={
           cancelTarget
-            ? `${vnd(cancelTarget.amount)} will go back to your balance. You can request a new withdrawal later.`
+            ? `${vnd(cancelTarget.amount)} will go back to your sales earnings. You can request a new withdrawal later.`
             : undefined
         }
         confirmLabel="Cancel withdrawal"

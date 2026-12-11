@@ -14,7 +14,7 @@ const validate = (form, balance) => {
   const amount = form.amount.replace(/[.\s]/g, "");
   if (!amount) errors.amount = "Enter an amount.";
   else if (!/^\d+$/.test(amount) || BigInt(amount) === 0n) errors.amount = "Enter a whole amount in VND.";
-  else if (BigInt(amount) > BigInt(balance)) errors.amount = "The amount is more than your balance.";
+  else if (BigInt(amount) > BigInt(balance)) errors.amount = "The amount is more than your withdrawable sales earnings.";
   if (!form.bankName.trim()) errors.bankName = "Enter the bank name.";
   if (!form.bankAccountNumber.trim()) errors.bankAccountNumber = "Enter the account number.";
   else if (!/^[\d\s-]+$/.test(form.bankAccountNumber.trim())) {
@@ -90,7 +90,7 @@ export default function RequestWithdrawalDialog({ open, onClose, balance, onCrea
       onClose={close}
       dismissible={!submitting}
       title="Request withdrawal"
-      description="The amount is held from your balance until an admin pays it to your bank account."
+      description="The amount is held from your sales earnings until an admin pays it to your bank account."
       footer={
         <>
           <Button variant="secondary" onClick={close} disabled={submitting}>
@@ -104,7 +104,7 @@ export default function RequestWithdrawalDialog({ open, onClose, balance, onCrea
     >
       <form id="withdrawal-form" className={styles.form} onSubmit={submit} noValidate>
         <p className={styles.available}>
-          Available balance <strong>{formatBalance(balance)} VND</strong>
+          Withdrawable <strong>{formatBalance(balance)} VND</strong>
         </p>
         {serverError ? <Alert tone="danger">{serverError.message}</Alert> : null}
         <TextField
