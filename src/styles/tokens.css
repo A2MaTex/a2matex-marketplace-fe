@@ -163,6 +163,15 @@
   --shadow-lg: 0 20px 48px rgba(0, 0, 0, 0.5);
 }
 
+/* Dark mode only: Publisher Hub work pages (Projects, Products, Submissions,
+   Releases) step their surfaces down one level so they match Earnings —
+   page and panes on the background, cards on the surface. */
+[data-theme="dark"] .publisher-surface-flat {
+  --color-surface: var(--color-bg);
+  --color-surface-raised: #0b121e; /* the dark theme's --color-surface */
+  --color-surface-sunken: var(--color-bg);
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root {
     --duration-fast: 0ms;

@@ -70,7 +70,7 @@ const SubmissionsPage = () => {
   };
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} publisher-surface-flat`}>
       <header className={styles.pageHeader}>
         <div>
           <p className={styles.eyebrow}>Trust & safety</p>

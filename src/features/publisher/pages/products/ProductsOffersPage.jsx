@@ -226,7 +226,7 @@ const ProductsOffersPage = () => {
   const statusLabel = status === "ALL" ? null : status.toLowerCase();
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} publisher-surface-flat`}>
       <ProductDirectory
         products={productsState.data.items}
         page={productsState.data.page}

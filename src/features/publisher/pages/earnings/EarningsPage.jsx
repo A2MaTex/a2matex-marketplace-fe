@@ -12,13 +12,10 @@ import {
   Button,
   ConfirmDialog,
   EmptyState,
-  PageHeader,
   Pagination,
   StatCard,
   StatusBadge,
   Table,
-  TabPanel,
-  Tabs,
   useToast,
 } from "@/common/components/ui";
 import { useAuthStore } from "@/features/auth/store/authStore";
@@ -37,6 +34,7 @@ import { toEarningsError } from "./model/earningsError";
 import { useApiResource } from "./hooks/useApiResource";
 import RequestWithdrawalDialog from "./RequestWithdrawalDialog";
 import frame from "../PublisherPage.module.css";
+import work from "../PublisherWorkPage.module.css";
 import styles from "./EarningsPage.module.css";
 
 const PAGE_SIZE = 10;
@@ -126,18 +124,41 @@ export default function EarningsPage() {
   const s = summary.data;
 
   return (
-    <div className={frame.page}>
-      <div className={frame.inner}>
-        <PageHeader
-          title="Earnings & payouts"
-          description="What your tools have earned, and the money you have moved to your bank account."
-          actions={
-            <Button leftIcon={<FiArrowUpRight />} onClick={() => setRequestOpen(true)}>
-              Request withdrawal
-            </Button>
-          }
-        />
+    <div className={`${work.page} publisher-surface-flat`}>
+      <header className={work.pageHeader}>
+        <div>
+          <p className={work.eyebrow}>Money</p>
+          <h1>Earnings & payouts</h1>
+          <span>What your tools have earned, and the money you have moved to your bank account.</span>
+        </div>
+        <div className={work.headerActions}>
+          <button type="button" className={work.primaryButton} onClick={() => setRequestOpen(true)}>
+            <FiArrowUpRight aria-hidden="true" /> Request withdrawal
+          </button>
+        </div>
+      </header>
 
+      <section className={work.toolbar} aria-label="Earnings sections">
+        <div className={work.filters}>
+          {[
+            { id: TABS.SALES, label: "Sales", resource: sales },
+            { id: TABS.WITHDRAWALS, label: "Withdrawals", resource: withdrawals },
+          ].map(({ id, label, resource }) => (
+            <button
+              type="button"
+              key={id}
+              className={tab === id ? work.filterActive : ""}
+              aria-pressed={tab === id}
+              onClick={() => setTab(id)}
+            >
+              {label}
+              {resource.loading ? null : <span className={work.filterCount}>{resource.data.totalItems}</span>}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <div className={work.body}>
         <div className={frame.stats}>
           <StatCard
             label="Withdrawable balance"
@@ -168,22 +189,7 @@ export default function EarningsPage() {
         </div>
         {summary.error ? <p className={styles.inlineError}>{summary.error.message}</p> : null}
 
-        <div>
-          <Tabs
-            id="earnings-tabs"
-            label="Earnings sections"
-            value={tab}
-            onChange={setTab}
-            items={[
-              { id: TABS.SALES, label: "Sales", count: sales.loading ? null : sales.data.totalItems },
-              {
-                id: TABS.WITHDRAWALS,
-                label: "Withdrawals",
-                count: withdrawals.loading ? null : withdrawals.data.totalItems,
-              },
-            ]}
-          />
-          <TabPanel tabsId="earnings-tabs" id={tab} className={styles.panel}>
+        <section aria-label={tab === TABS.SALES ? "Sales" : "Withdrawals"}>
             {tab === TABS.SALES ? (
               <>
                 <Table
@@ -321,9 +327,8 @@ export default function EarningsPage() {
                 ) : null}
               </>
             )}
-          </TabPanel>
-        </div>
-        <p className={styles.footnote}>
+        </section>
+        <p className={work.footnote}>
           Amounts are in VND. Withdrawals are paid by bank transfer after an admin approves them; you
           can send one request every 24 hours.
         </p>

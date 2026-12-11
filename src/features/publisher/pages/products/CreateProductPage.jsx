@@ -65,7 +65,7 @@ const CreateProductPage = () => {
   };
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} publisher-surface-flat`}>
       <header className={styles.header}>
         <button type="button" className={styles.backButton} onClick={goBack} aria-label="Back to products">
           <FiArrowLeft aria-hidden="true" />

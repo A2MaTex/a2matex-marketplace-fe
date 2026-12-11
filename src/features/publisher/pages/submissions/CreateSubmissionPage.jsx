@@ -230,7 +230,7 @@ const CreateSubmissionPage = () => {
     ) : null;
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} publisher-surface-flat`}>
       <header className={styles.pageHeader}>
         <button type="button" onClick={() => navigate("/publisher/submissions")} aria-label="Back to submissions">
           <FiArrowLeft />

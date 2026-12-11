@@ -62,7 +62,7 @@ const WorkflowCanvas = ({
         proOptions={{ hideAttribution: true }}
         aria-label={preview ? "Workflow graph preview" : "Read-only workflow graph"}
       >
-        <Background variant={BackgroundVariant.Dots} gap={20} size={1.35} color="var(--color-border-strong)" />
+        <Background variant={BackgroundVariant.Dots} gap={20} size={1.35} color="color-mix(in srgb, var(--color-primary) 28%, var(--color-border))" />
         {!preview ? (
           <>
             <MiniMap

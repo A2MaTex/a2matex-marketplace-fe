@@ -126,7 +126,7 @@ const ProjectsDraftsPage = () => {
   };
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} publisher-surface-flat`}>
       <ProjectDirectoryPane
         projects={projectsState.data.items}
         page={projectsState.data.page}

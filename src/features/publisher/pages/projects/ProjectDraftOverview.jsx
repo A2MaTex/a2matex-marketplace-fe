@@ -1,4 +1,3 @@
-import { StatusBadge } from "@/common/components/ui";
 import { Component, lazy, Suspense } from "react";
 import {
   FiArchive,
@@ -104,7 +103,10 @@ const ProjectHeaderActions = ({ status, onEditProject, onArchiveProject }) => {
           <FiArchive aria-hidden="true" /> {archived ? "Archived" : "Archive"}
         </button>
       </div>
-      <StatusBadge status={status} />
+      <span className={`${styles.statusBadge} ${status === "ACTIVE" ? styles.active : styles.archived}`}>
+        {status === "ARCHIVED" ? <FiArchive aria-hidden="true" /> : null}
+        {status}
+      </span>
     </div>
   );
 };

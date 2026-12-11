@@ -88,8 +88,8 @@ export default function HubLayout({ title, sections, contentMode = "scroll", chi
   return (
     <div className={cx(styles.shell, collapsed && styles.collapsed)}>
       <aside className={styles.sidebar} aria-label={`${title} sidebar`}>
-        <div className={styles.sidebarHeader}>
-          <p className={cx(styles.hubTitle, collapsed && "visually-hidden")}>{title}</p>
+        <HubNav sections={sections} collapsed={collapsed} />
+        <div className={styles.sidebarFooter}>
           <IconButton
             size="sm"
             icon={collapsed ? <FiChevronsRight /> : <FiChevronsLeft />}
@@ -98,7 +98,6 @@ export default function HubLayout({ title, sections, contentMode = "scroll", chi
             className={styles.collapseButton}
           />
         </div>
-        <HubNav sections={sections} collapsed={collapsed} />
       </aside>
 
       <div className={styles.mobileBar}>

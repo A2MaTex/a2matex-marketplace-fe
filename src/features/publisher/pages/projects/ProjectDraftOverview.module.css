@@ -59,13 +59,13 @@
 }
 
 .archiveActionButton {
-  border: 1px solid color-mix(in srgb, var(--color-danger) 40%, transparent);
-  color: var(--color-danger);
-  background: var(--color-danger-soft);
+  border: 1px solid color-mix(in srgb, var(--color-danger) 24%, transparent);
+  color: color-mix(in srgb, var(--color-danger) 82%, var(--color-text-muted));
+  background: color-mix(in srgb, var(--color-danger) 5%, transparent);
 }
 
 .archiveActionButton:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--color-danger) 40%, transparent);
+  border-color: color-mix(in srgb, var(--color-danger) 48%, transparent);
   color: var(--color-danger);
 }
 
