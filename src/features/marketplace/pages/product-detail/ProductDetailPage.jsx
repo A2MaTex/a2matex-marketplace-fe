@@ -5,6 +5,7 @@ import PurchaseConfirmationDialog from "@/features/commerce/components/PurchaseC
 import { useProductAccess } from "@/features/commerce/hooks/useProductAccess";
 import { usePurchase } from "@/features/commerce/hooks/usePurchase";
 import { useAuthStore } from "@/features/auth/store/authStore";
+import ProductReportEntry from "@/features/reports/ProductReportEntry";
 import TopUpModal from "@/features/profile/components/top-up/TopUpModal";
 import {
   Badge,
@@ -19,6 +20,7 @@ import {
 } from "@/common/components/ui";
 import prose from "@/styles/prose.module.css";
 import LicenseTier from "../../components/LicenseTier";
+import { spendableBalance } from "@/features/commerce/model/money";
 import PricingPanel from "../../components/PricingPanel";
 import ProductMediaGallery from "../../components/ProductMediaGallery";
 import SafeProductContent from "../../components/SafeProductContent";
@@ -172,6 +174,7 @@ export default function ProductDetailPage() {
     { id: "requirements", label: "Requirements" },
   ];
   const activeTab = tabs.some((item) => item.id === tab) ? tab : "overview";
+  const productIcon = selectMarketplaceMedia(product.media).icon;
 
   return (
     <div className={styles.page}>
@@ -198,6 +201,18 @@ export default function ProductDetailPage() {
               )}
             </div>
           </div>
+          {isAuthenticated ? (
+            <ProductReportEntry
+              key={`${user?.id ?? ""}:${product.id}`}
+              product={{
+                id: product.id,
+                name: product.name,
+                publisher: product.publisher.displayName || product.publisher.username,
+                thumbnail: productIcon ? buildMarketplaceImageUrl(productIcon.staticId, "small") : null,
+              }}
+              purchaseRevision={currentOrder?.id ?? ""}
+            />
+          ) : null}
         </header>
 
         <div className={styles.layout}>
@@ -258,7 +273,7 @@ export default function ProductDetailPage() {
                 productId={product.id}
                 purchase={purchase}
                 isAuthenticated={isAuthenticated}
-                balance={user?.balance ?? "0"}
+                balance={spendableBalance(user)}
                 activeEntitlements={activeEntitlements}
                 currentOfferId={currentOfferId}
                 accessLoading={accessLoading}
@@ -288,13 +303,17 @@ export default function ProductDetailPage() {
       <PurchaseConfirmationDialog
         product={product}
         purchase={purchase}
-        balance={user?.balance ?? "0"}
+        balance={spendableBalance(user)}
         returnTo={`/products/${product.id}`}
       />
 
       {purchase.topUpOpen ? (
         <TopUpModal
-          balance={purchase.latestBalance ?? user?.balance ?? "0"}
+          // CỐ Ý là ví mua hàng, KHÔNG phải tổng: TopUpModal so số dư cũ với mới để biết
+          // tiền đã về chưa. Đưa tổng vào đây là nó báo "đã nạp xong" ngay lập tức.
+          balance={user?.balance ?? "0"}
+          // Con số HIỂN THỊ thì là tổng, để khớp với "Available balance" ở dialog ngay dưới.
+          displayBalance={spendableBalance(user)}
           onClose={purchase.closeTopUp}
           onBalanceChanged={purchase.markTopUpCompleted}
         />

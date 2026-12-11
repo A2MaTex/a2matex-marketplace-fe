@@ -224,3 +224,31 @@
     flex: 1;
   }
 }
+
+/* Tách ví: tiền nạp vào (không rút được) và tiền bán hàng (rút được). */
+.walletBreakdown {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: #7f98aa;
+}
+
+.walletBreakdown span {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.walletBreakdown em {
+  font-style: normal;
+  font-size: 11px;
+  opacity: 0.7;
+}
+
+.walletBreakdown strong {
+  color: #cfe6f2;
+  font-variant-numeric: tabular-nums;
+}

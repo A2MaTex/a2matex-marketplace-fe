@@ -4,7 +4,7 @@ import { userApi } from "@api/user/userApi";
 import { useAuthStore } from "../store/authStore";
 import { CheckingAccessPage, ForbiddenPage } from "@/features/system/pages/StatusPage";
 
-export default function RequireRole({ role }) {
+export default function RequireRole({ role, accessLabel = "Administrator" }) {
   const user = useAuthStore((state) => state.user);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const location = useLocation();
@@ -43,7 +43,7 @@ export default function RequireRole({ role }) {
   if (!user) return <CheckingAccessPage />;
 
   const allowed = user.roles?.some((item) => item?.name === role);
-  if (!allowed) return <ForbiddenPage />;
+  if (!allowed) return <ForbiddenPage accessLabel={accessLabel} />;
 
   return <Outlet />;
 }

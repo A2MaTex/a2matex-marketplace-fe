@@ -239,7 +239,10 @@ export default function PurchaseConfirmationDialog({
 
               <div className={styles.balanceRow}>
                 <span>Available balance</span>
-                <strong>{formatBalance(purchase.latestBalance ?? balance)} VND</strong>
+                {/* `balance` là TỔNG hai ví, tính lại mỗi lần render từ hồ sơ đã làm mới.
+                    Không dùng `purchase.latestBalance`: nó chỉ là ví mua hàng sau khi nạp,
+                    nên sẽ hiện thiếu đúng bằng phần tiền bán hàng. */}
+                <strong>{formatBalance(balance)} VND</strong>
               </div>
 
               <p id="purchase-dialog-description" className={styles.serverNote}>

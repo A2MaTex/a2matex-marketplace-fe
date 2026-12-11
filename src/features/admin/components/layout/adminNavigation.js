@@ -5,6 +5,7 @@ import {
   FiBarChart2,
   FiCreditCard,
   FiFileText,
+  FiFlag,
   FiKey,
   FiLayers,
   FiMonitor,
@@ -30,6 +31,7 @@ export const ADMIN_NAV_SECTIONS = [
     items: [
       { label: "Submission Review", icon: FiLayers, to: "/admin/submissions" },
       { label: "Product Releases", icon: FiPackage, to: "/admin/products" },
+      { label: "Reports", icon: FiFlag, to: "/admin/reports" },
       { label: "Publisher Moderation", icon: FiUserCheck, to: "/admin/publishers" },
       {
         label: "Violations",

@@ -31,9 +31,11 @@ const RichTextEditor = ({
   ariaRequired = false,
   ariaInvalid = false,
   ariaDescribedBy,
+  toolbar = TOOLBAR,
+  sanitize = sanitizeRichText,
 }) => {
   const editorRef = useRef(null);
-  const safeValue = useMemo(() => sanitizeRichText(value), [value]);
+  const safeValue = useMemo(() => sanitize(value), [sanitize, value]);
   const minHeight = `${Math.max(150, rows * 24)}px`;
 
   if (disabled) {
@@ -79,8 +81,8 @@ const RichTextEditor = ({
       <SummernoteEditor
         ref={editorRef}
         value={safeValue}
-        onChange={(html) => onChange?.(sanitizeRichText(html))}
-        toolbar={TOOLBAR}
+        onChange={(html) => onChange?.(sanitize(html))}
+        toolbar={toolbar}
         colorScheme="dark"
         theme="lite"
         placeholder={placeholder}

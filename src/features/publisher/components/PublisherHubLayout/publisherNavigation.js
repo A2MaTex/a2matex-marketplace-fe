@@ -1,6 +1,7 @@
 import {
   FiBox,
   FiDollarSign,
+  FiFlag,
   FiGitBranch,
   FiGrid,
   FiLayers,
@@ -20,6 +21,7 @@ export const PUBLISHER_NAV_SECTIONS = [
       { label: "Products & Offers", to: "/publisher/products", icon: FiBox },
       { label: "Submissions & Scans", to: "/publisher/submissions", icon: FiLayers },
       { label: "Releases", to: "/publisher/releases", icon: FiPackage },
+      { label: "Reports", to: "/publisher/reports", icon: FiFlag },
     ],
   },
   {

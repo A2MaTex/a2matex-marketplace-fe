@@ -84,14 +84,14 @@ export function RouteErrorPage() {
 }
 
 /** Full-page message for signed-in users who lack the role a section needs. */
-export function ForbiddenPage() {
+export function ForbiddenPage({ accessLabel = "Admin" }) {
   return (
     <div className={`${styles.page} ${styles.standalone}`}>
       <BrandLogo className={styles.logo} />
       <StatusMessage
         code="403"
         icon={<FiLock />}
-        title="Admin access required"
+        title={`${accessLabel} access required`}
         description="Your account doesn't have access to this page. If you think it should, ask an administrator."
         actions={<Button to="/">Go to marketplace</Button>}
       />

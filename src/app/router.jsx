@@ -22,6 +22,7 @@ import MyProductsPage from "@/features/commerce/pages/MyProductsPage";
 import OrdersPage from "@/features/commerce/pages/OrdersPage";
 import OrderDetailPage from "@/features/commerce/pages/OrderDetailPage";
 import WalletPage from "@/features/commerce/pages/WalletPage";
+import CustomerReportsPage, { CreateSystemReportPage, CustomerReportsLayout } from "@/features/reports/CustomerReportsPage";
 import RequireRole from "@/features/auth/components/RequireRole";
 import ROLE from "@/constants/roles";
 import { NotFoundPage, RouteErrorPage } from "@/features/system/pages/StatusPage";
@@ -90,6 +91,14 @@ const routes = [
           {
             path: "/wallet",
             element: <WalletPage />,
+          },
+          {
+            path: "/reports",
+            element: <CustomerReportsLayout />,
+            children: [
+              { index: true, element: <CustomerReportsPage /> },
+              { path: "create", element: <CreateSystemReportPage /> },
+            ],
           },
         ],
       },

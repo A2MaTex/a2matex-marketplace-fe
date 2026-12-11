@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { FiFileText, FiRefreshCw } from "react-icons/fi";
+import { MdCheck, MdContentCopy } from "react-icons/md";
 import { useSearchParams } from "react-router-dom";
 import {
   Alert,
@@ -18,6 +19,7 @@ import { formatVndAmount } from "@/features/commerce/model/money";
 import {
   WALLET_TRANSACTION_TYPES,
   WALLET_TRANSACTION_TYPE_LABELS,
+  USER_WALLET_LABELS,
 } from "./model/adminWalletTransactionContract";
 import {
   buildLedgerQuery,
@@ -34,6 +36,62 @@ const positivePage = (value) => {
 };
 
 const shortId = (value) => `${value.slice(0, 8)}…${value.slice(-6)}`;
+
+// Chép bằng textarea tạm: chạy được cả ở http, và chép ĐỦ giá trị chứ không phải phần
+// hiển thị. Trả về false nếu trình duyệt cũng không cho — người gọi im lặng thay vì ném
+// lỗi trong catch rồi treo cả handler.
+const copyViaTextarea = (value) => {
+  const area = document.createElement("textarea");
+  area.value = value;
+  area.setAttribute("readonly", "");
+  area.style.position = "fixed";
+  area.style.opacity = "0";
+  document.body.appendChild(area);
+  try {
+    area.select();
+    return document.execCommand("copy");
+  } catch {
+    return false;
+  } finally {
+    document.body.removeChild(area);
+  }
+};
+
+// Id rút gọn cho dễ đọc, nhưng bấm là chép ĐỦ UUID — bảng này tồn tại để đối chiếu với
+// bộ lọc "User UUID" ngay phía trên và với database, mà id cắt ngắn thì không tra được gì.
+function CopyId({ value, title, className }) {
+  const [copied, setCopied] = useState(false);
+
+  // Đường dự phòng dùng textarea tạm chứ KHÔNG bôi đen chính nút: nội dung nút là id đã
+  // CẮT NGẮN, bôi đen nó thì người dùng chép ra đúng cái chuỗi vô dụng mà nút này sinh ra
+  // để tránh. Cũng không dùng id DOM — một userId xuất hiện ở nhiều dòng nên id sẽ trùng.
+  const copy = async () => {
+    let ok;
+    try {
+      await navigator.clipboard.writeText(value);
+      ok = true;
+    } catch {
+      // Clipboard API chỉ có ở ngữ cảnh an toàn (https hoặc localhost).
+      ok = copyViaTextarea(value);
+    }
+    if (!ok) return;
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1200);
+  };
+
+  return (
+    <button
+      type="button"
+      className={`${styles.copyId} ${className ?? ""}`}
+      onClick={copy}
+      title={`${title ?? "Copy"}: ${value}`}
+      aria-label={`${title ?? "Copy"} ${value}`}
+    >
+      <span>{shortId(value)}</span>
+      {copied ? <MdCheck aria-hidden="true" /> : <MdContentCopy aria-hidden="true" />}
+    </button>
+  );
+}
 const typeLabel = (type) => WALLET_TRANSACTION_TYPE_LABELS[type] ?? type;
 const titleCase = (value) =>
   value
@@ -67,12 +125,12 @@ function Account({ entry }) {
     );
   }
   if (entry.userId) {
+    // Nói rõ VÍ NÀO, không phải "ví người dùng" chung chung: sau spec 014 mỗi người có hai
+    // ví, và chỉ ví bán hàng mới rút ra tiền mặt được.
     return (
       <span className={frame.stack}>
-        <span className={frame.mono} title={entry.userId}>
-          {shortId(entry.userId)}
-        </span>
-        <span className={frame.sub}>User wallet</span>
+        <CopyId value={entry.userId} title="User UUID" className={styles.copyStrong} />
+        <span className={frame.sub}>{USER_WALLET_LABELS[entry.userWallet] ?? "User wallet"}</span>
       </span>
     );
   }
@@ -86,9 +144,7 @@ function Reference({ entry }) {
   return (
     <span className={frame.stack}>
       <strong>{label}</strong>
-      <span className={`${frame.sub} ${frame.mono}`} title={entry[key]}>
-        {shortId(entry[key])}
-      </span>
+      <CopyId value={entry[key]} title={`${label} ID`} className={frame.sub} />
     </span>
   );
 }

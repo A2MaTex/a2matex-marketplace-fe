@@ -82,6 +82,7 @@ const EMPTY_PROFILE = {
   instagram: "",
   avatarStaticId: null,
   balance: 0,
+  earningBalance: 0,
   createdAt: null,
   roles: [],
 };
@@ -155,7 +156,14 @@ const ProfilePage = () => {
         email: form.email || null,
       };
       await profileApi.updateMyProfile(payload);
-      const committedProfile = { ...form };
+      // Số dư KHÔNG đi theo form: nó không sửa được ở màn này, mà `form` có thể còn là
+      // EMPTY_PROFILE nếu lần tải hồ sơ đầu tiên hỏng (chỗ đó chỉ hiện toast). Để nó đi
+      // theo thì một lần Lưu sẽ ghi 0 đè lên số dư thật, và Header tụt về 0 theo.
+      const committedProfile = {
+        ...form,
+        balance: profile.balance,
+        earningBalance: profile.earningBalance,
+      };
       let committedAvatar = avatar;
 
       if (payload.avatarStaticId) {

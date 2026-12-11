@@ -4,7 +4,7 @@ import { FiCreditCard, FiPackage, FiPlusCircle, FiShoppingBag, FiUser } from "re
 import { Avatar } from "@/common/components/common/Avatar";
 import { Badge, Button } from "@/common/components/ui";
 import { useAuthStore } from "@/features/auth/store/authStore";
-import { formatBalance } from "@/features/commerce/model/money";
+import { formatBalance, spendableBalance } from "@/features/commerce/model/money";
 import TopUpModal from "../top-up/TopUpModal";
 import styles from "./AccountLayout.module.css";
 
@@ -32,7 +32,10 @@ export default function AccountLayout({ children, avatarOverride, onBalanceChang
   const user = useAuthStore((s) => s.user);
   const avatarBlob = useAuthStore((s) => s.avatarBlob);
   const [topUpOpen, setTopUpOpen] = useState(false);
+  // `balance` is the purchase wallet (top-ups, not withdrawable); `earningBalance` is the
+  // sales wallet (withdrawable). Both can be spent, so the headline is their sum.
   const balance = user?.balance ?? "0";
+  const totalBalance = spendableBalance(user);
 
   return (
     <div className={styles.page}>
@@ -64,7 +67,10 @@ export default function AccountLayout({ children, avatarOverride, onBalanceChang
             <div>
               <p className={styles.balanceLabel}>Balance</p>
               <p className={styles.balanceValue}>
-                {formatBalance(balance)} <span>VND</span>
+                {formatBalance(totalBalance)} <span>VND</span>
+              </p>
+              <p className={styles.balanceSplit}>
+                Top-ups {formatBalance(balance)} · Sales {formatBalance(user?.earningBalance ?? "0")}
               </p>
             </div>
             <Button size="sm" leftIcon={<FiPlusCircle />} onClick={() => setTopUpOpen(true)}>
@@ -92,6 +98,7 @@ export default function AccountLayout({ children, avatarOverride, onBalanceChang
       {topUpOpen && (
         <TopUpModal
           balance={balance}
+          displayBalance={totalBalance}
           onClose={() => setTopUpOpen(false)}
           onBalanceChanged={(newBalance) => {
             const store = useAuthStore.getState();
