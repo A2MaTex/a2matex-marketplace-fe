@@ -5,13 +5,13 @@ export const launcherReleaseConfig = {
   api: releaseApi,
   kindLabel: "Launcher",
   productName: "Launcher",
-  description: "Publish installers, inspect artifact metadata and control the active desktop launcher release.",
+  description: "The Windows installer customers download. Only one release is live at a time.",
   supportsDeactivate: false,
   uploadEnabled: true,
   uploadPrefix: LAUNCHER_RELEASES_PREFIX,
   artifactContentType: "application/x-msdownload",
   accept: ".exe",
-  artifactHint: "Windows .exe · server-validated content type",
+  artifactHint: "Windows installer (.exe)",
   versionPlaceholder: "2.5.0",
   canEditVersion: () => true,
   validateVersion: (value) => {
@@ -23,5 +23,5 @@ export const launcherReleaseConfig = {
   validateArtifact: (file) =>
     file.name.toLowerCase().endsWith(".exe")
       ? null
-      : "Launcher multipart upload currently accepts Windows .exe artifacts only.",
+      : "Choose a Windows installer (.exe).",
 };

@@ -12,6 +12,7 @@ import {
 import { FaLinux, FaWindows } from "react-icons/fa";
 import { TbCloudUpload, TbDragDrop, TbRoute } from "react-icons/tb";
 import demoVideo from "@/assets/demo.mp4";
+import "../../styles/landingLight.css";
 import styles from "./StudioLandingPage.module.css";
 import { CgFileDocument } from "react-icons/cg";
 import { staticApi } from "@/common/api/static/staticApi";

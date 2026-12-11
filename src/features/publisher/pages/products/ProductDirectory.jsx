@@ -1,3 +1,4 @@
+import { StatusBadge } from "@/common/components/ui";
 import { useMemo } from "react";
 import {
   FiChevronLeft,
@@ -132,9 +133,7 @@ const ProductDirectory = ({
                       <strong>{product.name || "Untitled product"}</strong>
                       <small>{product.slug || "No slug"}</small>
                     </span>
-                    <span className={`${styles.status} ${styles[`status${product.status}`]}`}>
-                      {product.status}
-                    </span>
+                    <StatusBadge status={product.status} />
                   </button>
                 </li>
               );

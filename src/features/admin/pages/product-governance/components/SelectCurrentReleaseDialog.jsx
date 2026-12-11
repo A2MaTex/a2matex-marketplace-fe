@@ -3,7 +3,7 @@ import { adminProductApi } from "../api/adminProductApi";
 import { parseAdminProductDetailEnvelope } from "../model/adminProductContract";
 import { toAdminProductError } from "../model/adminProductError";
 import GovernanceDialog from "./GovernanceDialog";
-import styles from "../page/AdminProductGovernance.module.css";
+import { Alert, Button } from "@/common/components/ui";
 
 export default function SelectCurrentReleaseDialog({
   product,
@@ -59,24 +59,35 @@ export default function SelectCurrentReleaseDialog({
     }
   };
 
+  const from = currentRelease
+    ? `v${currentRelease.version}`
+    : product.currentReleaseId
+      ? "another release"
+      : "no release";
+
   return (
     <GovernanceDialog
-      title="Select current release"
-      description={`${currentRelease ? `Version ${currentRelease.version}` : product.currentReleaseId ? `Release ${product.currentReleaseId}` : "No release"} is currently selected. Version ${release.version} will replace it for ${product.name || "this Product"}. The Product remains suspended until it is reactivated.`}
+      title={`Make v${release.version} the current release?`}
+      description={`${product.name || "This product"} currently uses ${from}. Customers will get v${release.version} instead. A suspended product stays suspended until you reactivate it.`}
       busy={busy}
       onClose={onClose}
-    >
-      <form onSubmit={submit} className={styles.dialogForm}>
-        {error ? <div className={styles.formError} role="alert">{error.message}</div> : null}
-        <footer className={styles.dialogActions}>
-          <button type="button" className={styles.secondaryButton} onClick={onClose} disabled={busy}>
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose} disabled={busy}>
             Cancel
-          </button>
-          <button data-autofocus type="submit" className={styles.primaryButton} disabled={busy || verificationPending}>
-            {busy ? "Selecting…" : "Select current release"}
-          </button>
-        </footer>
-      </form>
+          </Button>
+          <Button
+            onClick={submit}
+            loading={busy}
+            disabled={verificationPending}
+            data-autofocus
+          >
+            Make current
+          </Button>
+        </>
+      }
+    >
+      {error ? <Alert tone="danger">{error.message}</Alert> : null}
     </GovernanceDialog>
   );
 }

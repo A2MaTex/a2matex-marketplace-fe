@@ -2,16 +2,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import DOMPurify from "dompurify";
 import { Link } from "react-router-dom";
 import { getApiErrorMessage } from "@/lib/errorMessageHandler";
+import { FiBookOpen, FiCalendar, FiShield } from "react-icons/fi";
 import {
-  FiAlertTriangle,
-  FiBookOpen,
-  FiCalendar,
-  FiCheck,
-  FiFileText,
-  FiLock,
-  FiRefreshCw,
-  FiShield,
-} from "react-icons/fi";
+  Badge,
+  Breadcrumbs,
+  EmptyState,
+  ErrorState,
+  Skeleton,
+} from "@/common/components/ui";
+import prose from "@/styles/prose.module.css";
 import { termApi } from "../termApi";
 import styles from "./LegalDocumentPage.module.css";
 
@@ -211,171 +210,95 @@ export default function LegalDocumentPage({
     : preparedContent.sections[0]?.id;
 
   return (
-    <div className={`${styles.page} ${styles[variant] || ""}`}>
-      <div className={styles.ambientTop} aria-hidden="true" />
-      <div className={styles.ambientSide} aria-hidden="true" />
-      <div className={styles.grid} aria-hidden="true" />
+    <div className={styles.page}>
+      <div className={styles.container}>
+        <Breadcrumbs items={[{ label: "Marketplace", to: "/" }, { label: title }]} />
 
-      <main className={styles.container}>
-        <header className={styles.hero}>
-          <div className={styles.heroCopy}>
-            <h1>{title}</h1>
-            <p className={styles.intro}>{pageVariant.description}</p>
-
-            {!loading && !error && (
-              <div className={styles.heroMeta} aria-label="Document information">
-                {document?.version && (
-                  <span>
-                    <FiFileText aria-hidden="true" />
-                    Version {document.version}
-                  </span>
-                )}
-                {publishedDate && (
-                  <span>
-                    <FiCalendar aria-hidden="true" />
-                    Effective {publishedDate}
-                  </span>
-                )}
-              </div>
-            )}
-          </div>
-
-          <div className={styles.heroMark} aria-hidden="true">
-            <div className={styles.orbit}>
-              <span />
+        <header className={styles.header}>
+          <h1 className={styles.title}>{title}</h1>
+          <p className={styles.intro}>{pageVariant.description}</p>
+          {!loading && !error && (document?.version || publishedDate) && (
+            <div className={styles.meta} aria-label="Document information">
+              {document?.version && (
+                <Badge tone="neutral">Version {document.version}</Badge>
+              )}
+              {publishedDate && (
+                <span className={styles.metaItem}>
+                  <FiCalendar aria-hidden="true" /> Effective {publishedDate}
+                </span>
+              )}
             </div>
-            <div className={styles.seal}>
-              <VariantIcon />
-            </div>
-          </div>
+          )}
         </header>
 
-        <div className={styles.documentLayout}>
+        <div className={styles.layout}>
           <aside className={styles.sidebar} aria-label="Document navigation">
-            <div className={styles.sidebarInner}>
-              <div className={styles.tocCard}>
-                <div className={styles.tocHeading}>
-                  <span>On this page</span>
-                  <FiBookOpen aria-hidden="true" />
-                </div>
-
-                {loading ? (
-                  <div className={styles.tocSkeleton} aria-hidden="true">
-                    <span />
-                    <span />
-                    <span />
-                  </div>
-                ) : preparedContent.sections.length ? (
-                  <nav className={styles.toc} aria-label="Table of contents">
-                    {preparedContent.sections.map((section) => (
+            <p className={styles.tocHeading}>On this page</p>
+            {loading ? (
+              <div className={styles.tocSkeleton} aria-hidden="true">
+                <Skeleton width="80%" height={12} />
+                <Skeleton width="60%" height={12} />
+                <Skeleton width="70%" height={12} />
+              </div>
+            ) : preparedContent.sections.length ? (
+              <nav aria-label="Table of contents">
+                <ul className={styles.toc}>
+                  {preparedContent.sections.map((section) => (
+                    <li key={section.id}>
                       <a
-                        key={section.id}
                         href={`#${section.id}`}
+                        aria-current={displayedActiveSection === section.id ? "location" : undefined}
                         className={[
+                          styles.tocLink,
                           section.level === "h3" ? styles.tocNested : "",
-                          displayedActiveSection === section.id
-                            ? styles.tocActive
-                            : "",
+                          displayedActiveSection === section.id ? styles.tocActive : "",
                         ]
                           .filter(Boolean)
                           .join(" ")}
                       >
                         {section.label}
                       </a>
-                    ))}
-                  </nav>
-                ) : (
-                  <p className={styles.tocEmpty}>A clear, single-page document.</p>
-                )}
-              </div>
-
-              <div className={styles.trustCard}>
-                <span className={styles.trustIcon}>
-                  <FiLock aria-hidden="true" />
-                </span>
-                <div>
-                  <strong>Official document</strong>
-                  <p>Published and maintained by A2MaTeX.</p>
-                </div>
-              </div>
-
-              <div className={styles.relatedCard}>
-                <span>Related</span>
-                <Link to={pageVariant.relatedPath}>{pageVariant.relatedLabel}</Link>
-              </div>
-            </div>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ) : (
+              <p className={styles.tocEmpty}>This document has no sections.</p>
+            )}
+            <p className={styles.related}>
+              Also read: <Link to={pageVariant.relatedPath}>{pageVariant.relatedLabel}</Link>
+            </p>
           </aside>
 
-          <article className={styles.card} aria-live="polite">
-            <div className={styles.cardTopbar}>
-              <span className={styles.windowDots} aria-hidden="true">
-                <i />
-                <i />
-                <i />
-              </span>
-              <span className={styles.documentStatus}>
-                <FiCheck aria-hidden="true" /> Current document
-              </span>
-            </div>
-
-            <div className={styles.cardBody}>
-              {loading ? (
-                <div className={styles.loadingState} role="status">
-                  <div className={styles.loadingOrb}>
-                    <FiRefreshCw className={styles.spinner} aria-hidden="true" />
-                  </div>
-                  <strong>Preparing the document</strong>
-                  <span>Fetching the latest published version…</span>
-                  <div className={styles.contentSkeleton} aria-hidden="true">
-                    <i />
-                    <i />
-                    <i />
-                    <i />
-                  </div>
-                </div>
-              ) : error ? (
-                <div className={styles.errorState} role="alert">
-                  <span className={styles.errorIcon}>
-                    <FiAlertTriangle aria-hidden="true" />
-                  </span>
-                  <p className={styles.stateEyebrow}>Connection interrupted</p>
-                  <h2>Document unavailable</h2>
-                  <p>{error}</p>
-                  <button type="button" onClick={retry}>
-                    <FiRefreshCw aria-hidden="true" />
-                    Try again
-                  </button>
-                </div>
-              ) : preparedContent.html ? (
-                <>
-                  <div
-                    ref={contentRef}
-                    className={styles.content}
-                    dangerouslySetInnerHTML={{ __html: preparedContent.html }}
-                  />
-                  <footer className={styles.documentFooter}>
-                    <span className={styles.footerCheck}>
-                      <FiCheck aria-hidden="true" />
-                    </span>
-                    <div>
-                      <strong>You reached the end.</strong>
-                      <p>
-                        This is the current published version of {title.toLowerCase()}.
-                      </p>
-                    </div>
-                  </footer>
-                </>
-              ) : (
-                <div className={styles.emptyState}>
-                  <FiFileText aria-hidden="true" />
-                  <h2>Content is on its way</h2>
-                  <p>This document does not have any published content yet.</p>
-                </div>
-              )}
-            </div>
+          <article className={styles.article} aria-live="polite" aria-busy={loading || undefined}>
+            {loading ? (
+              <div className={styles.contentSkeleton} role="status" aria-label="Loading document">
+                <Skeleton width="45%" height={24} />
+                <Skeleton />
+                <Skeleton />
+                <Skeleton width="85%" />
+                <Skeleton width="40%" height={20} />
+                <Skeleton />
+                <Skeleton width="75%" />
+              </div>
+            ) : error ? (
+              <ErrorState title="Document unavailable" message={error} onRetry={retry} />
+            ) : preparedContent.html ? (
+              <div
+                ref={contentRef}
+                className={`${prose.prose} ${styles.content}`}
+                dangerouslySetInnerHTML={{ __html: preparedContent.html }}
+              />
+            ) : (
+              <EmptyState
+                icon={<VariantIcon />}
+                title="Nothing published yet"
+                description="This document doesn't have any published content yet."
+              />
+            )}
           </article>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

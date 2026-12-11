@@ -2,8 +2,7 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import styles from "../styles/AuthPage.module.css";
-import Button from "@components/common/Button";
-import Input from "@components/common/Input";
+import { Button, Checkbox, TextField } from "@/common/components/ui";
 import AuthPageLayout from "../components/AuthPageLayout";
 
 import { FiUser, FiLock } from "react-icons/fi";
@@ -22,7 +21,7 @@ const ACCOUNT_USES_SOCIAL_LOGIN_MESSAGE =
 const NETWORK_ERROR =
   "We could not reach the server. Check your connection and try again.";
 
-const ADMIN_HOME = "/admin/permission-role";
+const ADMIN_HOME = "/admin/submissions";
 
 const UserIcon = (props) => <FiUser size={16} {...props} />;
 const LockIcon = (props) => <FiLock size={16} {...props} />;
@@ -118,20 +117,20 @@ const LoginPage = () => {
 
   return (
     <AuthPageLayout
-      eyebrow="A2MATEX · ANDROID AUTOMATION PLATFORM"
-      headline="Find the workflow."
-      highlight="Keep the momentum."
-      description="Sign in to explore published workflows, build in Studio, and run them with Launcher."
+      headline="Welcome back to A2MaTeX"
+      description="Sign in to buy tools, run them with the Launcher, or manage what you publish."
     >
       <section className={styles.card} aria-labelledby="login-title">
-        <div className={styles.cardEyebrow}>
-          <span className={styles.cardEyebrowDot} />
-          MEMBER ACCESS
+        <div className={styles.header}>
+          <h2 className={styles.title} id="login-title">Sign in</h2>
+          <p className={styles.subtitle}>Use your username or email and password.</p>
         </div>
-        <h2 className={styles.title} id="login-title">Welcome back</h2>
-        <p className={styles.subtitle}>
-          Sign in to continue to your A2MaTeX workspace.
-        </p>
+
+        {location.state?.resetSuccess && !serverError && (
+          <div className={styles.success} role="status">
+            Your password was reset. Sign in with your new password.
+          </div>
+        )}
 
         {/* Server error */}
         {serverError && (
@@ -141,7 +140,7 @@ const LoginPage = () => {
         )}
 
         <form onSubmit={handleSubmit} noValidate className={styles.form}>
-          <Input
+          <TextField
             label="Username or email"
             name="account"
             autoComplete="username"
@@ -151,59 +150,49 @@ const LoginPage = () => {
             error={errors.account}
           />
 
-          {/* Password label row with forgot link */}
-          <div>
-            <div className={styles.labelRow}>
-              <span className={styles.passwordLabel}>PASSWORD</span>
-              <Link to="/auth/forgot-password" className={styles.forgotLink}>
+          <TextField
+            label="Password"
+            labelAction={
+              <Link to="/auth/forgot-password" className={styles.inlineLink}>
                 Forgot password?
               </Link>
-            </div>
-            <Input
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              leftIcon={<LockIcon />}
-              value={form.password}
-              onChange={handleChange}
-              error={errors.password}
-            />
-          </div>
+            }
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            leftIcon={<LockIcon />}
+            value={form.password}
+            onChange={handleChange}
+            error={errors.password}
+          />
 
-          {/* Remember me */}
-          <label className={styles.rememberLabel}>
-            <input
-              type="checkbox"
-              name="remember"
-              checked={form.remember}
-              onChange={handleChange}
-              className={styles.checkbox}
-            />
-            <span>Remember me on this device</span>
-          </label>
+          <Checkbox
+            name="remember"
+            checked={form.remember}
+            onChange={handleChange}
+            label="Remember me on this device"
+          />
 
           <Button
             type="submit"
             variant="primary"
             size="lg"
             fullWidth
-            className={styles.authSubmitButton}
             loading={loading}
           >
-            Sign In
+            Sign in
           </Button>
         </form>
 
         {/* Divider */}
         <div className={styles.divider}>
-          <span>OR CONTINUE WITH</span>
+          <span>or continue with</span>
         </div>
 
         {/* Social buttons */}
         <div className={styles.socialRow}>
           <Button
             variant="secondary"
-            className={styles.socialButton}
             size="md"
             fullWidth
             leftIcon={<GoogleIcon />}
@@ -215,7 +204,6 @@ const LoginPage = () => {
           </Button>
           <Button
             variant="secondary"
-            className={styles.socialButton}
             size="md"
             fullWidth
             leftIcon={<GitHubIcon />}
@@ -236,7 +224,7 @@ const LoginPage = () => {
         <p className={styles.switchText}>
           New to A2MaTeX?{" "}
           <Link to="/register" className={styles.switchLink}>
-            Create an account →
+            Create an account
           </Link>
         </p>
       </section>

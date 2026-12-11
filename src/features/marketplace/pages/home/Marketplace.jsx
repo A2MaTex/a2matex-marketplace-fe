@@ -4,6 +4,7 @@ import HeroSection from "../../components/HeroSection";
 import ProductGrid from "../../components/ProductGrid";
 import SearchBar from "../../components/SearchBar";
 import { useMarketplaceProducts } from "../../hooks/useMarketplaceProducts";
+import "../../styles/landingLight.css";
 import styles from "./Marketplace.module.css";
 
 const PAGE_LIMIT = 10;

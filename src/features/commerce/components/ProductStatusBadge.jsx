@@ -1,28 +1,7 @@
-import {
-  FiAlertOctagon,
-  FiArchive,
-  FiCheckCircle,
-  FiClock,
-} from "react-icons/fi";
-import styles from "./CommercePages.module.css";
+import { StatusBadge } from "@/common/components/ui";
 
-const ICONS = {
-  DRAFT: FiClock,
-  ACTIVE: FiCheckCircle,
-  SUSPENDED: FiAlertOctagon,
-  ARCHIVED: FiArchive,
-};
-
+/** Current marketplace status of the product an order or entitlement refers to. */
 export default function ProductStatusBadge({ status }) {
-  const Icon = ICONS[status] ?? FiClock;
-
-  return (
-    <span
-      className={`${styles.productStatusBadge} ${styles[`productStatus${status}`] ?? ""}`}
-      aria-label={`Current product status: ${status}`}
-      title="Current product status"
-    >
-      <Icon aria-hidden="true" /> {status}
-    </span>
-  );
+  if (!status || status === "ACTIVE") return null;
+  return <StatusBadge status={status} label={`Product ${status.toLowerCase()}`} />;
 }

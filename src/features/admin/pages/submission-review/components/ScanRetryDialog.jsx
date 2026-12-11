@@ -1,39 +1,48 @@
-import { FiRefreshCw, FiSend } from "react-icons/fi";
-import AdminSubmissionDialog from "./AdminSubmissionDialog";
-import styles from "../page/AdminSubmissionReview.module.css";
+import { Alert, Button, Dialog } from "@/common/components/ui";
+import frame from "../../../components/layout/AdminPage.module.css";
 
 export default function ScanRetryDialog({ submission, busy, error, onConfirm, onClose }) {
   const republish = submission.scanStatus === "QUEUED";
   return (
-    <AdminSubmissionDialog
-      title={republish ? "Republish queued scan" : "Retry technical scan"}
+    <Dialog
+      open
+      onClose={onClose}
+      dismissible={!busy}
+      size="sm"
+      title={republish ? "Send the queued scan again?" : "Run the scan again?"}
       description={
         republish
-          ? "The current scan attempt will be published again without creating a new attempt."
-          : "A new scan attempt will be created from the same immutable workflow revision."
+          ? "The scan is stuck in the queue. This sends the same attempt to the scanner again."
+          : "This starts a new scan attempt on the same submitted workflow."
       }
-      busy={busy}
-      onClose={onClose}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose} disabled={busy}>
+            Cancel
+          </Button>
+          <Button onClick={onConfirm} loading={busy} data-autofocus>
+            {republish ? "Send again" : "Start new scan"}
+          </Button>
+        </>
+      }
     >
-      <div className={styles.dialogBody}>
-        <div className={styles.retryVisual}><span><FiRefreshCw /></span><i /><span><FiSend /></span></div>
-        <dl className={styles.dialogFacts}>
-          <div><dt>Submission</dt><dd>#{submission.number}</dd></div>
-          <div><dt>Current attempt</dt><dd>{submission.scanAttempt}</dd></div>
-          <div><dt>Next attempt</dt><dd>{republish ? submission.scanAttempt : submission.scanAttempt + 1}</dd></div>
+      <div className={frame.stackLg}>
+        <dl className={frame.facts}>
+          <div>
+            <dt>Submission</dt>
+            <dd>#{submission.number}</dd>
+          </div>
+          <div>
+            <dt>Current attempt</dt>
+            <dd>{submission.scanAttempt}</dd>
+          </div>
+          <div>
+            <dt>Next attempt</dt>
+            <dd>{republish ? submission.scanAttempt : submission.scanAttempt + 1}</dd>
+          </div>
         </dl>
-        <p className={styles.dialogNotice}>
-          If publication has an uncertain outcome, this page will refresh the authoritative server state before another retry is offered.
-        </p>
-        {error ? <div className={styles.dialogError} role="alert">{error.message}</div> : null}
+        {error ? <Alert tone="danger">{error.message}</Alert> : null}
       </div>
-      <footer className={styles.dialogFooter}>
-        <button type="button" className={styles.secondaryButton} onClick={onClose} disabled={busy}>Cancel</button>
-        <button type="button" className={styles.primaryButton} onClick={onConfirm} disabled={busy}>
-          {busy ? <span className={styles.buttonSpinner} /> : <FiRefreshCw />}
-          {busy ? "Sending…" : republish ? "Republish attempt" : "Start next attempt"}
-        </button>
-      </footer>
-    </AdminSubmissionDialog>
+    </Dialog>
   );
 }

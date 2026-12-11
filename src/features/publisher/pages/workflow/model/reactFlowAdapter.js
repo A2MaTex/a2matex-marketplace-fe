@@ -1,7 +1,7 @@
 const edgeColor = (sourcePort) => {
-  if (sourcePort === "error") return "#ef6a75";
-  if (sourcePort === "success") return "#4bd6a4";
-  return "#43bfd5";
+  if (sourcePort === "error") return "var(--color-danger)";
+  if (sourcePort === "success") return "var(--color-success)";
+  return "var(--color-primary)";
 };
 
 export const toReactFlowNodes = (workflow, definitions, selectedNodeId = null) => {

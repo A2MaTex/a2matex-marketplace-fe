@@ -1,10 +1,20 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/src/assets/logo.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>A2MaTeX Marketplace</title>
+    <script>
+      // Apply the saved theme before first paint to avoid a flash.
+      (function () {
+        var pref = "light";
+        try {
+          if (window.localStorage.getItem("a2m-theme") === "dark") pref = "dark";
+        } catch (e) {}
+        document.documentElement.setAttribute("data-theme", pref);
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

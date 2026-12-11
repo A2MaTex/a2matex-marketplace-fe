@@ -1,13 +1,19 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { FiFileText, FiRefreshCw } from "react-icons/fi";
+import { MdCheck, MdContentCopy } from "react-icons/md";
 import { useSearchParams } from "react-router-dom";
 import {
-  MdCheck,
-  MdChevronLeft,
-  MdChevronRight,
-  MdContentCopy,
-  MdOutlineReceiptLong,
-  MdRefresh,
-} from "react-icons/md";
+  Alert,
+  Button,
+  EmptyState,
+  FormField,
+  Input,
+  PageHeader,
+  Pagination,
+  Select,
+  Table,
+  TextField,
+} from "@/common/components/ui";
 import { formatCommerceDate } from "@/features/commerce/model/date";
 import { formatVndAmount } from "@/features/commerce/model/money";
 import {
@@ -21,7 +27,7 @@ import {
   validateLedgerFilters,
 } from "./model/adminWalletTransactionRequest";
 import { useAdminWalletTransactions } from "./hooks/useAdminWalletTransactions";
-import base from "../user-manage/page/UserManage.module.css";
+import frame from "../../components/layout/AdminPage.module.css";
 import styles from "./WalletTransactionsPage.module.css";
 
 const positivePage = (value) => {
@@ -94,7 +100,12 @@ const titleCase = (value) =>
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ");
 
-// Mỗi dòng chỉ mang một tham chiếu; hiện đúng cái có để truy ngược về nghiệp vụ gốc.
+const TYPE_OPTIONS = [
+  { value: "", label: "Any type" },
+  ...WALLET_TRANSACTION_TYPES.map((type) => ({ value: type, label: typeLabel(type) })),
+];
+
+// Each row carries at most one link back to what caused it.
 const REFERENCES = [
   ["orderId", "Order"],
   ["topUpTransactionId", "Top-up"],
@@ -102,72 +113,74 @@ const REFERENCES = [
   ["transferId", "Transfer"],
 ];
 
-function AccountCell({ entry }) {
+const EMPTY = { userId: "", type: "", from: "", to: "" };
+
+function Account({ entry }) {
   if (entry.systemAccount) {
     return (
-      <div className={styles.accountCell}>
+      <span className={frame.stack}>
         <strong>{titleCase(entry.systemAccount)}</strong>
-        <small>System account</small>
-      </div>
+        <span className={frame.sub}>System account</span>
+      </span>
     );
   }
   if (entry.userId) {
     // Nói rõ VÍ NÀO, không phải "ví người dùng" chung chung: sau spec 014 mỗi người có hai
     // ví, và chỉ ví bán hàng mới rút ra tiền mặt được.
     return (
-      <div className={styles.accountCell}>
+      <span className={frame.stack}>
         <CopyId value={entry.userId} title="User UUID" className={styles.copyStrong} />
-        <small>{USER_WALLET_LABELS[entry.userWallet] ?? "User wallet"}</small>
-      </div>
+        <span className={frame.sub}>{USER_WALLET_LABELS[entry.userWallet] ?? "User wallet"}</span>
+      </span>
     );
   }
-  return <span className={base.muted}>Unassigned</span>;
+  return <span className={frame.sub}>—</span>;
 }
 
-function ReferenceCell({ entry }) {
+function Reference({ entry }) {
   const found = REFERENCES.find(([key]) => entry[key]);
-  if (!found) return <span className={base.muted}>None</span>;
+  if (!found) return <span className={frame.sub}>—</span>;
   const [key, label] = found;
   return (
-    <div className={styles.accountCell}>
+    <span className={frame.stack}>
       <strong>{label}</strong>
-      <CopyId value={entry[key]} title={`${label} ID`} />
-    </div>
+      <CopyId value={entry[key]} title={`${label} ID`} className={frame.sub} />
+    </span>
   );
 }
 
+/** Admin: every coin movement the ledger recorded. Read-only. */
 export default function WalletTransactionsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const searchKey = searchParams.toString();
   const page = positivePage(searchParams.get("page"));
   const applied = useMemo(
-    () => readLedgerFilters(searchParams),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    () => readLedgerFilters(new URLSearchParams(searchKey)),
     [searchKey],
   );
   const [filters, setFilters] = useState(applied);
+  const [syncedKey, setSyncedKey] = useState(searchKey);
   const [filterError, setFilterError] = useState("");
 
-  useEffect(() => {
-    queueMicrotask(() => setFilters(applied));
-  }, [applied]);
+  // Keep the form in step with the URL (back/forward, clear).
+  if (syncedKey !== searchKey) {
+    setSyncedKey(searchKey);
+    setFilters(applied);
+  }
 
   const urlError = validateLedgerFilters(applied);
   const validFilters = !urlError;
-  const query = useMemo(
-    () => buildLedgerQuery({ page, filters: applied }),
-    [page, applied],
-  );
+  const query = useMemo(() => buildLedgerQuery({ page, filters: applied }), [page, applied]);
   const ledger = useAdminWalletTransactions({ query, enabled: validFilters });
+
+  const setFilter = (field) => (event) => {
+    setFilters((current) => ({ ...current, [field]: event.target.value }));
+    setFilterError("");
+  };
 
   const applyFilters = (event) => {
     event.preventDefault();
-    const next = {
-      userId: filters.userId.trim(),
-      type: filters.type,
-      from: filters.from,
-      to: filters.to,
-    };
+    const next = { ...filters, userId: filters.userId.trim() };
     const message = validateLedgerFilters(next);
     if (message) {
       setFilterError(message);
@@ -182,7 +195,7 @@ export default function WalletTransactionsPage() {
   };
 
   const clearFilters = () => {
-    setFilters({ userId: "", type: "", from: "", to: "" });
+    setFilters(EMPTY);
     setFilterError("");
     setSearchParams(new URLSearchParams());
   };
@@ -195,276 +208,153 @@ export default function WalletTransactionsPage() {
   };
 
   const hasFilters = Object.values(applied).some(Boolean);
-  const firstResult = ledger.data.totalItems
-    ? (ledger.data.page - 1) * ledger.data.pageSize + 1
-    : 0;
-  const lastResult = Math.min(
-    ledger.data.page * ledger.data.pageSize,
-    ledger.data.totalItems,
-  );
+  const shownError = filterError || urlError;
 
   return (
-    <div className={base.page}>
-      <header className={base.pageHeader}>
-        <div>
-          <span className={base.eyebrow}>Commerce</span>
-          <h1>Wallet Transactions</h1>
-          <p>
-            Every balance movement the system recorded: top-ups, purchases,
-            earnings, commission, admin grants, issued credit and withdrawals.
-          </p>
-        </div>
-        <div className={base.headerActions}>
-          <span className={base.totalBadge}>
-            <MdOutlineReceiptLong aria-hidden="true" />
-            {ledger.loading ? "Loading" : `${ledger.data.totalItems} Entries`}
-          </span>
-          <button
-            type="button"
-            className={base.secondaryButton}
-            onClick={ledger.refetch}
-            disabled={ledger.loading || !validFilters}
-          >
-            <MdRefresh aria-hidden="true" /> Refresh
-          </button>
-        </div>
-      </header>
-
-      <form className={base.filters} onSubmit={applyFilters} noValidate>
-        <div className={base.filterHeading}>
-          <div>
-            <span>Filters</span>
-          </div>
-          {hasFilters ? (
-            <button type="button" onClick={clearFilters}>
-              Clear all
-            </button>
-          ) : null}
-        </div>
-        <div className={`${base.filterGrid} ${styles.filterGrid}`}>
-          <label className={base.field}>
-            <span>User UUID</span>
-            <input
-              value={filters.userId}
-              onChange={(event) => {
-                setFilters((current) => ({
-                  ...current,
-                  userId: event.target.value,
-                }));
-                setFilterError("");
-              }}
-              placeholder="Filter by exact User UUID"
-            />
-          </label>
-          <label className={base.field}>
-            <span>Type</span>
-            <select
-              value={filters.type}
-              onChange={(event) => {
-                setFilters((current) => ({
-                  ...current,
-                  type: event.target.value,
-                }));
-                setFilterError("");
-              }}
+    <div className={frame.page}>
+      <div className={frame.inner}>
+        <PageHeader
+          title="Wallet transactions"
+          description="Every coin movement: top-ups, purchases, publisher earnings, platform fees, grants and withdrawals."
+          actions={
+            <Button
+              variant="secondary"
+              leftIcon={<FiRefreshCw />}
+              onClick={ledger.refetch}
+              loading={ledger.loading}
+              disabled={!validFilters}
             >
-              <option value="">All types</option>
-              {WALLET_TRANSACTION_TYPES.map((type) => (
-                <option key={type} value={type}>
-                  {typeLabel(type)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className={base.field}>
-            <span>From</span>
-            <input
-              type="date"
-              value={filters.from}
-              onChange={(event) => {
-                setFilters((current) => ({
-                  ...current,
-                  from: event.target.value,
-                }));
-                setFilterError("");
-              }}
-            />
-          </label>
-          <label className={base.field}>
-            <span>To</span>
-            <input
-              type="date"
-              value={filters.to}
-              onChange={(event) => {
-                setFilters((current) => ({
-                  ...current,
-                  to: event.target.value,
-                }));
-                setFilterError("");
-              }}
-            />
-          </label>
-          <button type="submit" className={base.primaryButton}>
-            Apply filters
-          </button>
-        </div>
-        {filterError || urlError ? (
-          <p className={base.formError} role="alert">
-            {filterError || urlError}
-          </p>
-        ) : null}
-      </form>
+              Refresh
+            </Button>
+          }
+        />
 
-      <section className={base.directory} aria-live="polite">
-        <div className={base.directoryHeader}>
-          <div>
-            <span className={base.eyebrow}>Ledger</span>
-            <h2>{hasFilters ? "Filtered entries" : "All entries"}</h2>
-          </div>
-          {!ledger.loading && !ledger.error && validFilters ? (
-            <span>
-              {firstResult}–{lastResult} of {ledger.data.totalItems}
-            </span>
-          ) : null}
-        </div>
-
-        {ledger.loading ? (
-          <div className={base.loadingState} aria-busy="true">
-            {Array.from({ length: 5 }, (_, index) => (
-              <div key={index} className={base.skeletonRow} />
-            ))}
-            <span className={base.srOnly}>Loading ledger entries…</span>
-          </div>
-        ) : ledger.error ? (
-          <div className={base.statePanel} role="alert">
-            <div className={base.stateIcon}>!</div>
-            <h3>
-              {ledger.error.status === 403
-                ? "Administrator permission required"
-                : "Unable to load the wallet ledger"}
-            </h3>
-            <p>{ledger.error.message}</p>
-            {ledger.error.retryable ? (
-              <button
-                type="button"
-                className={base.secondaryButton}
-                onClick={ledger.refetch}
-              >
-                Try again
-              </button>
-            ) : null}
-          </div>
-        ) : !validFilters ? (
-          <div className={base.statePanel}>
-            <div className={base.stateIcon}>!</div>
-            <h3>Invalid URL filters</h3>
-            <p>{urlError}</p>
-            <button
-              type="button"
-              className={base.secondaryButton}
-              onClick={clearFilters}
-            >
-              Clear filters
-            </button>
-          </div>
-        ) : ledger.data.items.length === 0 ? (
-          <div className={base.statePanel}>
-            <div className={base.emptyIcon}>
-              <MdOutlineReceiptLong aria-hidden="true" />
-            </div>
-            <h3>No matching entries</h3>
-            <p>Change the filters, or wait for the next balance movement.</p>
+        <form className={styles.filters} onSubmit={applyFilters} noValidate>
+          <TextField
+            label="User ID"
+            value={filters.userId}
+            onChange={setFilter("userId")}
+            placeholder="Full user ID"
+          />
+          <FormField label="Type">
+            <Select value={filters.type} options={TYPE_OPTIONS} onChange={setFilter("type")} />
+          </FormField>
+          <FormField label="From">
+            <Input type="date" value={filters.from} onChange={setFilter("from")} />
+          </FormField>
+          <FormField label="To">
+            <Input type="date" value={filters.to} onChange={setFilter("to")} />
+          </FormField>
+          <div className={styles.filterActions}>
+            <Button type="submit">Apply</Button>
             {hasFilters ? (
-              <button
-                type="button"
-                className={base.secondaryButton}
-                onClick={clearFilters}
-              >
-                Clear filters
-              </button>
+              <Button variant="ghost" onClick={clearFilters}>
+                Clear
+              </Button>
             ) : null}
           </div>
-        ) : (
-          <div className={base.tableWrap}>
-            <table className={`${base.table} ${styles.ledgerTable}`}>
-              <thead>
-                <tr>
-                  <th>Recorded</th>
-                  <th>Account</th>
-                  <th>Type</th>
-                  <th className={styles.numeric}>Amount</th>
-                  <th className={styles.numeric}>Balance after</th>
-                  <th>Reference</th>
-                  <th>Note</th>
-                </tr>
-              </thead>
-              <tbody>
-                {ledger.data.items.map((entry) => (
-                  <tr key={entry.id}>
-                    <td>{formatCommerceDate(entry.createdAt, { withTime: true })}</td>
-                    <td>
-                      <AccountCell entry={entry} />
-                    </td>
-                    <td>{typeLabel(entry.type)}</td>
-                    <td
-                      className={`${styles.numeric} ${
-                        entry.direction === "CREDIT"
-                          ? styles.credit
-                          : styles.debit
-                      }`}
-                    >
-                      {entry.direction === "CREDIT" ? "+" : "−"}
-                      {formatVndAmount(entry.amount)}
-                    </td>
-                    <td className={styles.numeric}>
-                      {formatVndAmount(entry.balanceAfter)}
-                    </td>
-                    <td>
-                      <ReferenceCell entry={entry} />
-                    </td>
-                    <td>
-                      {entry.note ? (
-                        <span className={styles.note}>{entry.note}</span>
-                      ) : (
-                        <span className={base.muted}>—</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        </form>
 
-        {!ledger.loading &&
-        !ledger.error &&
-        validFilters &&
-        ledger.data.totalPages > 1 ? (
-          <footer className={base.pagination}>
-            <span>
-              Page {ledger.data.page} of {ledger.data.totalPages}
-            </span>
-            <div>
-              <button
-                type="button"
-                onClick={() => changePage(page - 1)}
-                disabled={page <= 1}
-                aria-label="Previous page"
-              >
-                <MdChevronLeft aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={() => changePage(page + 1)}
-                disabled={page >= ledger.data.totalPages}
-                aria-label="Next page"
-              >
-                <MdChevronRight aria-hidden="true" />
-              </button>
-            </div>
-          </footer>
+        {shownError ? (
+          <Alert
+            tone="danger"
+            action={
+              urlError && !filterError ? (
+                <Button size="sm" variant="secondary" onClick={clearFilters}>
+                  Clear filters
+                </Button>
+              ) : null
+            }
+          >
+            {shownError}
+          </Alert>
         ) : null}
-      </section>
+
+        <div>
+          <Table
+            caption="Wallet transactions"
+            loading={ledger.loading}
+            error={ledger.error?.message}
+            onRetry={ledger.error?.retryable ? ledger.refetch : undefined}
+            rows={validFilters ? ledger.data.items : []}
+            rowKey={(row) => row.id}
+            empty={
+              <EmptyState
+                icon={<FiFileText />}
+                title={hasFilters ? "No matches" : "No transactions yet"}
+                description={
+                  hasFilters ? "Nothing matches these filters." : "Coin movements appear here as they happen."
+                }
+                action={
+                  hasFilters ? (
+                    <Button variant="secondary" size="sm" onClick={clearFilters}>
+                      Clear filters
+                    </Button>
+                  ) : null
+                }
+              />
+            }
+            columns={[
+              {
+                key: "when",
+                header: "When",
+                render: (entry) => (
+                  <span className={styles.nowrap}>
+                    {formatCommerceDate(entry.createdAt, { withTime: true })}
+                  </span>
+                ),
+              },
+              { key: "account", header: "Account", render: (entry) => <Account entry={entry} /> },
+              { key: "type", header: "Type", render: (entry) => typeLabel(entry.type) },
+              {
+                key: "amount",
+                header: "Amount",
+                align: "right",
+                render: (entry) => (
+                  <span
+                    className={`${styles.amount} ${
+                      entry.direction === "CREDIT" ? styles.credit : styles.debit
+                    }`}
+                  >
+                    {entry.direction === "CREDIT" ? "+" : "−"}
+                    {formatVndAmount(entry.amount)}
+                  </span>
+                ),
+              },
+              {
+                key: "balance",
+                header: "Balance after",
+                align: "right",
+                render: (entry) => <span className={styles.amount}>{formatVndAmount(entry.balanceAfter)}</span>,
+              },
+              { key: "reference", header: "Linked to", render: (entry) => <Reference entry={entry} /> },
+              {
+                key: "note",
+                header: "Note",
+                render: (entry) =>
+                  entry.note ? (
+                    <span className={styles.note} title={entry.note}>
+                      {entry.note}
+                    </span>
+                  ) : (
+                    <span className={frame.sub}>—</span>
+                  ),
+              },
+            ]}
+          />
+          {validFilters && !ledger.error && ledger.data.totalPages > 1 ? (
+            <div className={frame.pagination}>
+              <Pagination
+                page={ledger.data.page}
+                pageCount={ledger.data.totalPages}
+                total={ledger.data.totalItems}
+                pageSize={ledger.data.pageSize}
+                onChange={changePage}
+              />
+            </div>
+          ) : null}
+        </div>
+      </div>
     </div>
   );
 }

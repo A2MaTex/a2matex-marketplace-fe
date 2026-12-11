@@ -1,16 +1,23 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import {
-  FiAlertTriangle,
+  FiArrowLeft,
   FiCompass,
+  FiExternalLink,
   FiGithub,
   FiGlobe,
   FiInstagram,
   FiLinkedin,
-  FiRefreshCw,
   FiTwitter,
-  FiUser,
 } from "react-icons/fi";
+import {
+  Badge,
+  Breadcrumbs,
+  Button,
+  Card,
+  ErrorState,
+  Skeleton,
+} from "@/common/components/ui";
 import { usePublicPublisher } from "../../hooks/usePublicPublisher";
 import { buildMarketplaceImageUrl } from "../../utils/marketplaceMedia";
 import { safeExternalUrl } from "../../utils/marketplaceLinks";
@@ -51,22 +58,12 @@ function PublisherAvatar({ publisher }) {
 
 function PublisherState({ title, message, retryable = false, onRetry }) {
   return (
-    <main className={styles.statePage}>
-      <section className={styles.stateCard} role="alert">
-        <FiAlertTriangle aria-hidden="true" />
-        <span className={styles.stateCode}>PROFILE SIGNAL UNAVAILABLE</span>
-        <h1>{title}</h1>
-        <p>{message}</p>
-        <div className={styles.stateActions}>
-          <Link to="/">Marketplace</Link>
-          {retryable ? (
-            <button type="button" onClick={onRetry}>
-              <FiRefreshCw aria-hidden="true" /> Try again
-            </button>
-          ) : null}
-        </div>
-      </section>
-    </main>
+    <div className={styles.statePage}>
+      <ErrorState title={title} message={message} onRetry={retryable ? onRetry : undefined} />
+      <Button to="/" variant="ghost" leftIcon={<FiArrowLeft />}>
+        Back to Marketplace
+      </Button>
+    </div>
   );
 }
 
@@ -80,19 +77,16 @@ export default function PublicPublisherPage() {
   const links = useMemo(
     () =>
       publisher
-        ? SOCIAL_LINKS.map((item) => ({
-            ...item,
-            href: safeExternalUrl(publisher[item.key]),
-          })).filter((item) => item.href)
+        ? SOCIAL_LINKS.map((item) => ({ ...item, href: safeExternalUrl(publisher[item.key]) })).filter(
+            (item) => item.href,
+          )
         : [],
     [publisher],
   );
 
   useEffect(() => {
     const previousTitle = document.title;
-    if (publisher) {
-      document.title = `${publisher.fullName} · A2MaTeX Marketplace`;
-    }
+    if (publisher) document.title = `${publisher.fullName} · A2MaTeX Marketplace`;
     return () => {
       document.title = previousTitle;
     };
@@ -102,31 +96,34 @@ export default function PublicPublisherPage() {
     return (
       <PublisherState
         title="Invalid publisher link"
-        message="This marketplace link does not contain a valid publisher username."
+        message="This link does not contain a valid publisher username."
       />
     );
   }
 
   if (loading && !publisher) {
     return (
-      <main className={styles.page} aria-busy="true" aria-label="Loading publisher">
+      <div className={styles.page} aria-busy="true" aria-label="Loading publisher">
         <div className={styles.container}>
-          <div className={styles.loadingHero} />
-          <div className={styles.loadingGrid}>
-            <div />
-            <div />
+          <Skeleton width={200} height={14} />
+          <div className={styles.header}>
+            <Skeleton width={96} height={96} radius="50%" />
+            <div className={styles.identity}>
+              <Skeleton width={260} height={28} />
+              <Skeleton width={140} height={16} />
+            </div>
           </div>
+          <Skeleton height={180} radius={16} />
         </div>
-      </main>
+      </div>
     );
   }
 
   if (error || !publisher) {
-    const notFound =
-      error?.status === 404 || error?.code === "Error.PublicPublisherNotFound";
+    const notFound = error?.status === 404 || error?.code === "Error.PublicPublisherNotFound";
     return (
       <PublisherState
-        title={notFound ? "Publisher unavailable" : "Unable to load publisher"}
+        title={notFound ? "Publisher unavailable" : "Publisher couldn't be loaded"}
         message={error?.message ?? "This publisher is not available."}
         retryable={Boolean(error?.retryable)}
         onRetry={refetch}
@@ -135,90 +132,62 @@ export default function PublicPublisherPage() {
   }
 
   return (
-    <main className={styles.page}>
-      <div className={styles.gridBackdrop} aria-hidden="true" />
+    <div className={styles.page}>
       <div className={styles.container}>
-        <nav className={styles.breadcrumb} aria-label="Breadcrumb">
-          <Link to="/">Marketplace</Link>
-          <span>/</span>
-          <span aria-current="page">@{publisher.username}</span>
-        </nav>
+        <Breadcrumbs
+          items={[{ label: "Marketplace", to: "/" }, { label: `@${publisher.username}` }]}
+        />
 
-        <header className={styles.profileHeader}>
-          <div className={styles.signalBar} aria-hidden="true">
-            <span>INDEPENDENT CREATOR</span>
-            <span>PUBLIC PROFILE</span>
-          </div>
+        <header className={styles.header}>
+          <span className={styles.avatar}>
+            <PublisherAvatar publisher={publisher} />
+          </span>
           <div className={styles.identity}>
-            <div className={styles.avatar}>
-              <PublisherAvatar publisher={publisher} />
-            </div>
-            <div className={styles.identityCopy}>
-              <span className={styles.eyebrow}>A2MATEX CREATOR PROFILE</span>
-              <h1>{publisher.fullName}</h1>
-              <p>@{publisher.username}</p>
-            </div>
-            <div className={styles.statusBadge}>
-              <span aria-hidden="true" /> Public profile
-            </div>
+            <h1 className={styles.name}>{publisher.fullName}</h1>
+            <p className={styles.username}>@{publisher.username}</p>
+            <Badge tone="primary">Publisher</Badge>
           </div>
         </header>
 
-        <div className={styles.contentGrid}>
-          <section className={styles.panel} aria-labelledby="publisher-about-heading">
-            <div className={styles.panelLabel}>01 / PROFILE DATA</div>
-            <div className={styles.panelHeading}>
-              <FiUser aria-hidden="true" />
-              <h2 id="publisher-about-heading">About the publisher</h2>
-            </div>
-            <p className={publisher.bio ? styles.bio : styles.emptyCopy}>
-              {publisher.bio || "This publisher has not added a public bio yet."}
+        <div className={styles.grid}>
+          <Card title="About">
+            <p className={publisher.bio ? styles.bio : styles.empty}>
+              {publisher.bio || "This publisher hasn't added a bio yet."}
             </p>
-          </section>
+          </Card>
 
-          <aside className={styles.panel} aria-labelledby="publisher-links-heading">
-            <div className={styles.panelLabel}>02 / EXTERNAL CHANNELS</div>
-            <div className={styles.panelHeading}>
-              <FiGlobe aria-hidden="true" />
-              <h2 id="publisher-links-heading">Publisher links</h2>
-            </div>
+          <Card title="Links">
             {links.length ? (
-              <div className={styles.links}>
+              <ul className={styles.links}>
                 {links.map(({ key, label, href, icon: Icon }) => (
-                  <a
-                    key={key}
-                    href={href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <span>
-                      <Icon aria-hidden="true" /> {label}
-                    </span>
-                  </a>
+                  <li key={key}>
+                    <a href={href} target="_blank" rel="noopener noreferrer" className={styles.link}>
+                      <Icon aria-hidden="true" />
+                      <span>{label}</span>
+                      <FiExternalLink aria-hidden="true" className={styles.external} />
+                      <span className="visually-hidden"> (opens in a new tab)</span>
+                    </a>
+                  </li>
                 ))}
-              </div>
+              </ul>
             ) : (
-              <p className={styles.emptyCopy}>
-                No public links have been shared on this profile.
-              </p>
+              <p className={styles.empty}>No public links shared.</p>
             )}
-          </aside>
+          </Card>
         </div>
 
-        <section className={styles.catalogCallout}>
+        <Card className={styles.callout}>
           <div>
-            <span>CONTINUE EXPLORING</span>
-            <h2>Discover the wider automation catalog.</h2>
-            <p>
-              This public profile introduces the creator. Browse Marketplace to
-              discover the currently published tools and releases.
+            <h2 className={styles.calloutTitle}>Looking for tools?</h2>
+            <p className={styles.calloutText}>
+              Browse the Marketplace to find published workflows and their latest releases.
             </p>
           </div>
-          <Link to="/">
-            <FiCompass aria-hidden="true" /> Browse tools
-          </Link>
-        </section>
+          <Button to="/" leftIcon={<FiCompass />}>
+            Browse Marketplace
+          </Button>
+        </Card>
       </div>
-    </main>
+    </div>
   );
 }

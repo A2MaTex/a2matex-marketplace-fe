@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import styles from "./TopUpModal.module.css";
-import Button from "@components/common/Button";
-import Input from "@components/common/Input";
+import { Button, FormField, Input } from "@/common/components/ui";
 import { topUpApi } from "../../api/topUpApi";
 import axiosInstance from "@lib/axios";
 import { getMeUrl } from "@/common/api/user/userUrl";
@@ -143,16 +142,16 @@ const TopUpModal = ({
         <div className={styles.header}>
           <div className={styles.headerContain}>
             <span className={styles.balancePill}>
-              YOUR BALANCE: {formatBalance(displayBalance ?? balance)} VND
+              Balance: {formatBalance(displayBalance ?? balance)} VND
             </span>
-            <h2 className={styles.title}>Top-up To Your Account</h2>
+            <h2 className={styles.title}>Top up your balance</h2>
           </div>
           <button
             className={styles.closeBtn}
             onClick={handleClose}
             aria-label="Close"
           >
-            ✕
+            <FiX aria-hidden="true" />
           </button>
         </div>
 
@@ -162,17 +161,19 @@ const TopUpModal = ({
 
           {!topUpData && (
             <div className={styles.amountRow}>
-              <Input
-                label="AMOUNT"
-                type="number"
-                leftIcon={<MdOutlineAccountBalanceWallet size={14} />}
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                disabled={!!topUpData}
-                placeholder="Enter amount (VND)"
-                min="1"
-                step="1"
-              />
+              <FormField label="Amount" hint="Whole number in VND.">
+                <Input
+                  type="number"
+                  inputMode="numeric"
+                  leftIcon={<MdOutlineAccountBalanceWallet />}
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  disabled={!!topUpData}
+                  placeholder="e.g. 100000"
+                  min="1"
+                  step="1"
+                />
+              </FormField>
               <span className={styles.vndSuffix}>VND</span>
             </div>
           )}
@@ -180,7 +181,7 @@ const TopUpModal = ({
           {/* QR section — shown after POST succeeds */}
           {topUpData && (
             <div className={styles.qrSection}>
-              <p className={styles.qrLabel}>SCAN QR BELOW</p>
+              <p className={styles.qrLabel}>Scan the QR code with your banking app</p>
               <div className={styles.qrLayout}>
                 <div className={styles.qrImageWrap}>
                   <img
@@ -258,9 +259,8 @@ const TopUpModal = ({
           <Button
             variant="ghost"
             onClick={handleClose}
-            leftIcon={<FiX size={14} />}
           >
-            Cancel / Discard
+            Cancel
           </Button>
           {!topUpData && (
             <Button
@@ -269,9 +269,9 @@ const TopUpModal = ({
               onClick={handleSubmit}
               loading={submitting}
               disabled={submitting || !!topUpData}
-              leftIcon={<MdOutlineAccountBalanceWallet size={14} />}
+              leftIcon={<MdOutlineAccountBalanceWallet />}
             >
-              Submit
+              Create payment QR
             </Button>
           )}
         </div>

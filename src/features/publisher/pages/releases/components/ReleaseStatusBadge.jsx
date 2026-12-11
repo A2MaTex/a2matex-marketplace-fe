@@ -1,9 +1,5 @@
-import styles from "../ProductReleasesPage.module.css";
+import { StatusBadge } from "@/common/components/ui";
 
-const ReleaseStatusBadge = ({ status }) => (
-  <span className={`${styles.statusBadge} ${styles[`status${status}`] ?? ""}`}>
-    {status.replaceAll("_", " ")}
-  </span>
-);
+const ReleaseStatusBadge = ({ status }) => <StatusBadge status={status} />;
 
 export default ReleaseStatusBadge;

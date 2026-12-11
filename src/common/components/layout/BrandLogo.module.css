@@ -1,0 +1,31 @@
+.logo {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  width: 132px;
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+}
+
+.logo:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.logo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.onDark {
+  display: none !important;
+}
+
+:global([data-theme="dark"]) .onDark {
+  display: block !important;
+}
+
+:global([data-theme="dark"]) .onLight {
+  display: none !important;
+}

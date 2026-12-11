@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { FiRefreshCw } from "react-icons/fi";
+import { FiPause, FiPlay, FiRefreshCw } from "react-icons/fi";
 import { Link, useLocation, useParams } from "react-router-dom";
+import { Alert, Button, Card, PageHeader, useToast } from "@/common/components/ui";
 import { formatCommerceDate } from "@/features/commerce/model/date";
 import { formatVndAmount } from "@/features/commerce/model/money";
 import SafeProductContent from "@/features/marketplace/components/SafeProductContent";
@@ -8,135 +9,108 @@ import { buildMarketplaceImageUrl } from "@/features/marketplace/utils/marketpla
 import { ErrorState, LoadingState } from "../components/GovernanceState";
 import AdminProductImage from "../components/AdminProductImage";
 import ProductModerationDialog from "../components/ProductModerationDialog";
+import { ProductFrame, ProductSubnav } from "../components/ProductFrame";
 import StatusBadge from "../components/StatusBadge";
 import {
   useAdminProduct,
   useAdminProductPublisher,
   useAdminProductRelease,
 } from "../hooks/useAdminProductGovernance";
-import styles from "./AdminProductGovernance.module.css";
+import frame from "../../../components/layout/AdminPage.module.css";
+import styles from "./ProductGovernance.module.css";
 
-const display = (value) => value || <span className={styles.muted}>—</span>;
+const when = (value) => (value ? formatCommerceDate(value, { withTime: true }) : "—");
 
 export default function AdminProductDetailPage() {
   const { productId } = useParams();
   const location = useLocation();
+  const toast = useToast();
   const productState = useAdminProduct(productId);
   const currentReleaseState = useAdminProductRelease(
     productId,
     productState.data?.currentReleaseId,
     { enabled: Boolean(productState.data?.currentReleaseId) },
   );
-  const publisherState = useAdminProductPublisher(
-    productState.data?.publisherAccountId,
-    { enabled: Boolean(productState.data?.publisherAccountId) },
-  );
+  const publisherState = useAdminProductPublisher(productState.data?.publisherAccountId, {
+    enabled: Boolean(productState.data?.publisherAccountId),
+  });
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [announcement, setAnnouncement] = useState("");
   const product = productState.data;
   const backTo = location.state?.from || "/admin/products";
 
-  if (productState.loading) return <LoadingState label="Loading Product…" />;
-  if (productState.error)
+  if (productState.loading || productState.error || !product) {
     return (
-      <ErrorState error={productState.error} onRetry={productState.refetch} />
+      <ProductFrame backTo={backTo} backLabel="Product Releases">
+        {productState.error ? (
+          <ErrorState error={productState.error} onRetry={productState.refetch} />
+        ) : (
+          <LoadingState label="Loading product…" />
+        )}
+      </ProductFrame>
     );
-  if (!product) return null;
+  }
 
-  const canModerate =
-    product.status === "ACTIVE" || product.status === "SUSPENDED";
-  const handleSuccess = (message) => {
-    setDialogOpen(false);
-    setAnnouncement(message);
+  const canModerate = product.status === "ACTIVE" || product.status === "SUSPENDED";
+  const refresh = () => {
     productState.refetch();
     currentReleaseState.refetch();
   };
+  const handleSuccess = (message) => {
+    setDialogOpen(false);
+    toast.success(message);
+    refresh();
+  };
 
   return (
-    <div className={styles.detailPage}>
-      <Link to={backTo} className={styles.backLink}>
-        ← Back to Products
-      </Link>
-      <div className={styles.srOnly} role="status" aria-live="polite">
-        {announcement}
-      </div>
-      <section className={styles.hero}>
-        <div className={styles.heroIdentity}>
-          <AdminProductImage product={product} size="medium" />
-          <div className={styles.heroMain}>
-            <span className={styles.eyebrow}>Released Product</span>
-            <h1>{product.name || "Untitled Product"}</h1>
-            <div className={styles.statusRow}>
-              <StatusBadge status={product.status} />
-              {currentReleaseState.data ? (
-                <span className={styles.releaseVersion}>
-                  Version {currentReleaseState.data.version}
-                </span>
-              ) : null}
-            </div>
-            <p>
-              {product.shortDescription ||
-                "No short description has been supplied."}
-            </p>
-          </div>
-        </div>
-        <div className={styles.heroActions}>
-          <button
-            type="button"
-            className={styles.secondaryButton}
-            onClick={productState.refetch}
-          >
-            <FiRefreshCw aria-hidden="true" /> Refresh
-          </button>
-          {canModerate ? (
-            <button
-              type="button"
-              className={
-                product.status === "ACTIVE"
-                  ? styles.dangerButton
-                  : styles.primaryButton
-              }
-              onClick={() => setDialogOpen(true)}
-            >
-              {product.status === "ACTIVE"
-                ? "Suspend Product"
-                : "Reactivate Product"}
-            </button>
-          ) : null}
-        </div>
-      </section>
+    <ProductFrame backTo={backTo} backLabel="Product Releases">
+      <PageHeader
+        title={
+          <span className={styles.heading}>
+            <AdminProductImage product={product} size="medium" />
+            {product.name || "Untitled product"}
+          </span>
+        }
+        description={product.shortDescription || "No short description."}
+        meta={
+          <span className={frame.badges}>
+            <StatusBadge status={product.status} />
+            {currentReleaseState.data ? (
+              <span className={frame.sub}>Current release v{currentReleaseState.data.version}</span>
+            ) : null}
+          </span>
+        }
+        actions={
+          <>
+            <Button variant="secondary" leftIcon={<FiRefreshCw />} onClick={refresh}>
+              Refresh
+            </Button>
+            {canModerate ? (
+              <Button
+                variant={product.status === "ACTIVE" ? "danger" : "primary"}
+                leftIcon={product.status === "ACTIVE" ? <FiPause /> : <FiPlay />}
+                onClick={() => setDialogOpen(true)}
+              >
+                {product.status === "ACTIVE" ? "Suspend" : "Reactivate"}
+              </Button>
+            ) : null}
+          </>
+        }
+      />
 
-      <nav className={styles.tabs} aria-label="Product sections">
-        <Link
-          className={`${styles.tab} ${styles.tabActive}`}
-          to={`/admin/products/${product.id}`}
-        >
-          Overview
-        </Link>
-        <Link
-          className={styles.tab}
-          to={`/admin/products/${product.id}/releases`}
-          state={{ productListFrom: backTo }}
-        >
-          Releases
-        </Link>
-      </nav>
+      <ProductSubnav productId={product.id} active="overview" listFrom={backTo} />
 
       {product.status === "SUSPENDED" && product.statusReason ? (
-        <section className={styles.reason} aria-label="Suspension reason">
-          <strong>Suspension reason</strong>
-          <br />
+        <Alert tone="warning" title="Suspended">
           {product.statusReason}
-        </section>
+        </Alert>
       ) : null}
 
-      <div className={styles.grid}>
-        <section className={styles.card}>
-          <h2>Identity &amp; ownership</h2>
-          <dl className={styles.definitionGrid}>
+      <div className={styles.grid2}>
+        <Card title="Details">
+          <dl className={frame.facts}>
             <div>
               <dt>Slug</dt>
-              <dd>{display(product.slug)}</dd>
+              <dd className={frame.mono}>{product.slug || "—"}</dd>
             </div>
             <div>
               <dt>Publisher</dt>
@@ -144,141 +118,112 @@ export default function AdminProductDetailPage() {
                 <Link to={`/admin/publishers/${product.publisherAccountId}`}>
                   {publisherState.data?.profile?.fullName ||
                     publisherState.data?.user?.username ||
-                    "Publisher unavailable"}
+                    "Unknown publisher"}
                 </Link>
               </dd>
             </div>
             <div>
               <dt>Project</dt>
-              <dd>{product.project.name || "Untitled project"}</dd>
-            </div>
-            <div>
-              <dt>Project status</dt>
-              <dd>{product.project.status}</dd>
-            </div>
-            <div>
-              <dt>Created</dt>
               <dd>
-                {formatCommerceDate(product.createdAt, { withTime: true })}
+                {product.project.name || "Untitled project"}{" "}
+                <span className={frame.sub}>({product.project.status.toLowerCase()})</span>
               </dd>
             </div>
             <div>
-              <dt>Updated</dt>
-              <dd>
-                {formatCommerceDate(product.updatedAt, { withTime: true })}
-              </dd>
-            </div>
-            <div className={styles.fullWidth}>
               <dt>Current release</dt>
               <dd>
                 {currentReleaseState.data ? (
-                  <Link
-                    to={`/admin/products/${product.id}/releases/${currentReleaseState.data.id}`}
-                  >
+                  <Link to={`/admin/products/${product.id}/releases/${currentReleaseState.data.id}`}>
                     v{currentReleaseState.data.version}
                   </Link>
                 ) : currentReleaseState.loading ? (
-                  "Loading release…"
+                  "…"
                 ) : (
-                  "Release unavailable"
+                  "None"
                 )}
               </dd>
+            </div>
+            <div>
+              <dt>Created</dt>
+              <dd>{when(product.createdAt)}</dd>
+            </div>
+            <div>
+              <dt>Updated</dt>
+              <dd>{when(product.updatedAt)}</dd>
             </div>
             {product.suspendedAt ? (
               <div>
-                <dt>Suspended at</dt>
-                <dd>
-                  {formatCommerceDate(product.suspendedAt, { withTime: true })}
-                </dd>
+                <dt>Suspended</dt>
+                <dd>{when(product.suspendedAt)}</dd>
               </div>
             ) : null}
           </dl>
-        </section>
+        </Card>
 
-        <section className={styles.card}>
-          <h2>Offers</h2>
+        <Card title="Pricing">
           {product.offers.length ? (
-            <div className={styles.offerList}>
+            <ul className={styles.offers}>
               {product.offers.map((offer) => (
-                <div className={styles.offer} key={offer.id}>
-                  <div>
-                    <strong>
-                      {offer.type === "SUBSCRIPTION"
-                        ? "Subscription"
-                        : "One-time"}
-                    </strong>
-                    <br />
-                    <span>
-                      {offer.durationDays
-                        ? `${offer.durationDays} days`
-                        : "Permanent"}
+                <li key={offer.id}>
+                  <span className={frame.stack}>
+                    <strong>{offer.type === "SUBSCRIPTION" ? "Subscription" : "One-time"}</strong>
+                    <span className={frame.sub}>
+                      {offer.durationDays ? `${offer.durationDays} days` : "No expiry"}
                     </span>
-                  </div>
+                  </span>
                   <strong>{formatVndAmount(offer.priceAmount)}</strong>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           ) : (
-            <p className={styles.muted}>No offers are configured.</p>
+            <p className={frame.muted}>No offers.</p>
           )}
-        </section>
-
-        <section className={`${styles.card} ${styles.cardWide}`}>
-          <h2>Product content</h2>
-          <dl className={styles.definitionGrid}>
-            <div className={styles.fullWidth}>
-              <dt>Description</dt>
-              <dd>
-                {product.description ? (
-                  <SafeProductContent
-                    value={product.description}
-                    className={styles.richContent}
-                  />
-                ) : (
-                  <span className={styles.muted}>—</span>
-                )}
-              </dd>
-            </div>
-            <div className={styles.fullWidth}>
-              <dt>Usage instructions</dt>
-              <dd>
-                {product.usageInstructions ? (
-                  <SafeProductContent
-                    value={product.usageInstructions}
-                    className={styles.richContent}
-                  />
-                ) : (
-                  <span className={styles.muted}>—</span>
-                )}
-              </dd>
-            </div>
-          </dl>
-        </section>
-
-        <section className={`${styles.card} ${styles.cardWide}`}>
-          <h2>Media</h2>
-          {product.media.length ? (
-            <div className={styles.mediaGrid}>
-              {[...product.media]
-                .sort((a, b) => a.sortOrder - b.sortOrder)
-                .map((media) => (
-                  <figure className={styles.mediaItem} key={media.id}>
-                    <img
-                      src={buildMarketplaceImageUrl(media.staticId, "medium")}
-                      alt={media.altText || `${media.type.toLowerCase()} media`}
-                    />
-                    <div>
-                      <strong>{media.type}</strong>
-                      <small>{media.altText || "No alternative text"}</small>
-                    </div>
-                  </figure>
-                ))}
-            </div>
-          ) : (
-            <p className={styles.muted}>No Product media.</p>
-          )}
-        </section>
+        </Card>
       </div>
+
+      <Card title="Listing">
+        <div className={frame.stackLg}>
+          <div>
+            <h3 className={frame.sectionTitle}>Description</h3>
+            {product.description ? (
+              <SafeProductContent value={product.description} className={styles.rich} />
+            ) : (
+              <p className={frame.muted}>None.</p>
+            )}
+          </div>
+          <div>
+            <h3 className={frame.sectionTitle}>How to use</h3>
+            {product.usageInstructions ? (
+              <SafeProductContent value={product.usageInstructions} className={styles.rich} />
+            ) : (
+              <p className={frame.muted}>None.</p>
+            )}
+          </div>
+          <div>
+            <h3 className={frame.sectionTitle}>Images ({product.media.length})</h3>
+            {product.media.length ? (
+              <div className={styles.media}>
+                {[...product.media]
+                  .sort((a, b) => a.sortOrder - b.sortOrder)
+                  .map((media) => (
+                    <figure key={media.id}>
+                      <img
+                        src={buildMarketplaceImageUrl(media.staticId, "medium")}
+                        alt={media.altText || `${media.type.toLowerCase()} image`}
+                      />
+                      <figcaption>
+                        <strong>{media.type.charAt(0) + media.type.slice(1).toLowerCase()}</strong>
+                        {media.altText ? ` · ${media.altText}` : " · no alt text"}
+                      </figcaption>
+                    </figure>
+                  ))}
+              </div>
+            ) : (
+              <p className={frame.muted}>No images.</p>
+            )}
+          </div>
+        </div>
+      </Card>
 
       {dialogOpen ? (
         <ProductModerationDialog
@@ -287,12 +232,9 @@ export default function AdminProductDetailPage() {
           currentReleaseLoading={currentReleaseState.loading}
           onClose={() => setDialogOpen(false)}
           onSuccess={handleSuccess}
-          onVerify={() => {
-            productState.refetch();
-            currentReleaseState.refetch();
-          }}
+          onVerify={refresh}
         />
       ) : null}
-    </div>
+    </ProductFrame>
   );
 }

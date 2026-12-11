@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
-import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { FiChevronLeft, FiChevronRight, FiFilePlus, FiFlag } from "react-icons/fi";
-import hubStyles from "@/features/publisher/components/PublisherHubLayout/PublisherHubLayout.module.css";
+import HubLayout from "@/common/components/layout/HubLayout";
 import { listCustomerReports } from "./reportApi";
 import ReportComposer from "./ReportComposer";
 import ReportDetailDialog from "./ReportDetailDialog";
@@ -10,32 +10,18 @@ import { formatReportDate, recipientLabel, reportErrorMessage, reportLink, REPOR
 import useReportResource, { useReportEligibility } from "./useReportResource";
 import styles from "./Reports.module.css";
 
-export function CustomerReportsLayout() {
-  const navItemClass = ({ isActive }) =>
-    isActive ? `${hubStyles.navItem} ${hubStyles.navItemActive}` : hubStyles.navItem;
+const CUSTOMER_REPORT_SECTIONS = [
+  {
+    label: "Reports",
+    items: [
+      { label: "My reports", to: "/reports", icon: FiFlag, end: true },
+      { label: "Create system report", to: "/reports/create", icon: FiFilePlus },
+    ],
+  },
+];
 
-  return (
-    <div className={styles.page}>
-      <aside className={`${hubStyles.sidebar} ${styles.sidebar}`}>
-        <nav className={`${hubStyles.navigation} ${styles.sidebarNavigation}`} aria-label="Reports navigation">
-          <div className={hubStyles.group}>
-            <p className={hubStyles.groupLabel}>Reports</p>
-            <div className={hubStyles.groupItems}>
-              <NavLink to="/reports" end className={navItemClass}>
-                <FiFlag aria-hidden="true" size={17} />
-                <span>My reports</span>
-              </NavLink>
-              <NavLink to="/reports/create" className={navItemClass}>
-                <FiFilePlus aria-hidden="true" size={17} />
-                <span>Create system report</span>
-              </NavLink>
-            </div>
-          </div>
-        </nav>
-      </aside>
-      <Outlet />
-    </div>
-  );
+export function CustomerReportsLayout() {
+  return <HubLayout title="Reports" sections={CUSTOMER_REPORT_SECTIONS} />;
 }
 
 export function CreateSystemReportPage() {

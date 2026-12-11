@@ -1,4 +1,4 @@
-import styles from "../page/AdminProductGovernance.module.css";
+import { StatusBadge as KitStatusBadge } from "@/common/components/ui";
 
 const LABELS = {
   DRAFT: "Draft",
@@ -12,11 +12,7 @@ const LABELS = {
 };
 
 export default function StatusBadge({ status, current = false }) {
-  return (
-    <span className={`${styles.status} ${styles[`status${status}`] || ""}`}>
-      <span aria-hidden="true" />
-      {LABELS[status] || status}
-      {current ? " · Current" : ""}
-    </span>
-  );
+  if (!status) return null;
+  const label = `${LABELS[status] || status}${current ? " · current" : ""}`;
+  return <KitStatusBadge status={status} label={label} />;
 }

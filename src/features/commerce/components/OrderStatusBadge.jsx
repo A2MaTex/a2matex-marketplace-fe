@@ -1,10 +1,5 @@
-import { FiCheckCircle } from "react-icons/fi";
-import styles from "./CommercePages.module.css";
+import { StatusBadge } from "@/common/components/ui";
 
 export default function OrderStatusBadge({ status }) {
-  return (
-    <span className={`${styles.statusBadge} ${styles.statusPaid}`}>
-      <FiCheckCircle aria-hidden="true" /> {status}
-    </span>
-  );
+  return <StatusBadge status={status} />;
 }

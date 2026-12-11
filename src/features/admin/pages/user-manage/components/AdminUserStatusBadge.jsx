@@ -1,12 +1,5 @@
-import styles from "../page/UserManage.module.css";
+import { StatusBadge } from "@/common/components/ui";
 
 export default function AdminUserStatusBadge({ status }) {
-  return (
-    <span
-      className={`${styles.statusBadge} ${styles[`status${status}`] ?? ""}`}
-    >
-      <span aria-hidden="true" />
-      {status}
-    </span>
-  );
+  return <StatusBadge status={status} />;
 }

@@ -1,4 +1,6 @@
+import { Suspense, lazy } from "react";
 import { createBrowserRouter } from "react-router-dom";
+import ThemeRoot from "@/common/theme/ThemeRoot";
 import LoginPage from "@features/auth/pages/LoginPage";
 import RegisterPage from "@features/auth/pages/RegisterPage";
 import LauncherPage from "@/features/marketplace/pages/launcher/LauncherPage";
@@ -19,11 +21,13 @@ import RequireAuth from "@/features/auth/components/RequireAuth";
 import MyProductsPage from "@/features/commerce/pages/MyProductsPage";
 import OrdersPage from "@/features/commerce/pages/OrdersPage";
 import OrderDetailPage from "@/features/commerce/pages/OrderDetailPage";
+import WalletPage from "@/features/commerce/pages/WalletPage";
 import CustomerReportsPage, { CreateSystemReportPage, CustomerReportsLayout } from "@/features/reports/CustomerReportsPage";
 import RequireRole from "@/features/auth/components/RequireRole";
 import ROLE from "@/constants/roles";
+import { NotFoundPage, RouteErrorPage } from "@/features/system/pages/StatusPage";
 
-export const router = createBrowserRouter([
+const routes = [
   {
     path: "/login",
     element: <LoginPage />,
@@ -85,6 +89,10 @@ export const router = createBrowserRouter([
             element: <OrderDetailPage />,
           },
           {
+            path: "/wallet",
+            element: <WalletPage />,
+          },
+          {
             path: "/reports",
             element: <CustomerReportsLayout />,
             children: [
@@ -139,7 +147,42 @@ export const router = createBrowserRouter([
   },
   // Publisher routes
   {
-    element: <AppLayout />,
+    element: <AppLayout showFooter={false} />,
     children: publisherRoutes(),
+  },
+];
+
+// Living style guide for the redesign; only available in development builds.
+if (import.meta.env.DEV) {
+  const DesignSystemPage = lazy(
+    () => import("@/features/design-system/DesignSystemPage"),
+  );
+  routes.push({
+    element: <AppLayout />,
+    children: [
+      {
+        path: "/design-system",
+        element: (
+          <Suspense fallback={null}>
+            <DesignSystemPage />
+          </Suspense>
+        ),
+      },
+    ],
+  });
+}
+
+// Any URL no route above matches. Added last so it never shadows a real route.
+routes.push({
+  element: <AppLayout />,
+  children: [{ path: "*", element: <NotFoundPage /> }],
+});
+
+export const router = createBrowserRouter([
+  {
+    // Applies the light/dark theme and hosts app-wide UI such as toasts.
+    element: <ThemeRoot />,
+    errorElement: <RouteErrorPage />,
+    children: routes,
   },
 ]);

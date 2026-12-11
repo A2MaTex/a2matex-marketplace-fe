@@ -1,22 +1,24 @@
 import { useEffect, useMemo } from "react";
-import { FiRefreshCw } from "react-icons/fi";
-import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
+import { FiPackage, FiRefreshCw } from "react-icons/fi";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Button, EmptyState, PageHeader, Table } from "@/common/components/ui";
 import { formatCommerceDate } from "@/features/commerce/model/date";
 import { ErrorState, LoadingState, Pagination } from "../components/GovernanceState";
+import { ProductFrame, ProductSubnav } from "../components/ProductFrame";
 import StatusBadge from "../components/StatusBadge";
-import {
-  useAdminProduct,
-  useAdminProductReleases,
-} from "../hooks/useAdminProductGovernance";
+import { useAdminProduct, useAdminProductReleases } from "../hooks/useAdminProductGovernance";
 import {
   readReleasePagination,
   releasePaginationToSearchParams,
 } from "../model/adminProductContract";
-import styles from "./AdminProductGovernance.module.css";
+import frame from "../../../components/layout/AdminPage.module.css";
+
+const when = (value) => (value ? formatCommerceDate(value, { withTime: true }) : "—");
 
 export default function AdminProductReleasesPage() {
   const { productId } = useParams();
   const location = useLocation();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const searchKey = searchParams.toString();
   const pagination = useMemo(
@@ -26,84 +28,126 @@ export default function AdminProductReleasesPage() {
   const query = useMemo(() => ({ page: pagination.page, limit: pagination.limit }), [pagination]);
   const product = useAdminProduct(productId);
   const releases = useAdminProductReleases(productId, { query });
+  const listFrom = location.state?.productListFrom || "/admin/products";
 
   useEffect(() => {
     if (
-      releases.loading || releases.error || pagination.page <= 1 ||
-      releases.data.totalPages === 0 || pagination.page <= releases.data.totalPages
-    ) return;
+      releases.loading ||
+      releases.error ||
+      pagination.page <= 1 ||
+      releases.data.totalPages === 0 ||
+      pagination.page <= releases.data.totalPages
+    )
+      return;
     setSearchParams(
       releasePaginationToSearchParams({ ...pagination, page: Math.max(releases.data.totalPages, 1) }),
       { replace: true },
     );
   }, [pagination, releases.data.totalPages, releases.error, releases.loading, setSearchParams]);
 
-  if (product.loading) return <LoadingState label="Loading Product…" />;
-  if (product.error) return <ErrorState error={product.error} onRetry={product.refetch} />;
+  if (product.loading || product.error) {
+    return (
+      <ProductFrame backTo={listFrom} backLabel="Product Releases">
+        {product.error ? (
+          <ErrorState error={product.error} onRetry={product.refetch} />
+        ) : (
+          <LoadingState label="Loading product…" />
+        )}
+      </ProductFrame>
+    );
+  }
+
+  const openRelease = (release) =>
+    navigate(`/admin/products/${productId}/releases/${release.id}`, {
+      state: { from: `${location.pathname}${location.search}`, productListFrom: listFrom },
+    });
 
   return (
-    <div className={styles.detailPage}>
-      <Link
-        to={`/admin/products/${productId}`}
-        state={{ from: location.state?.productListFrom || "/admin/products" }}
-        className={styles.backLink}
-      >
-        ← Product overview
-      </Link>
-      <section className={styles.hero}>
-        <div className={styles.heroMain}>
-          <span className={styles.eyebrow}>Product releases</span>
-          <h1>{product.data?.name || "Untitled Product"}</h1>
-          <div className={styles.statusRow}><StatusBadge status={product.data?.status} /></div>
-          <p>Published artifacts, build outcomes and current release selection.</p>
-        </div>
-        <button type="button" className={styles.secondaryButton} onClick={releases.refetch} disabled={releases.loading}>
-          <FiRefreshCw aria-hidden="true" /> Refresh
-        </button>
-      </section>
+    <ProductFrame backTo={listFrom} backLabel="Product Releases">
+      <PageHeader
+        title={product.data?.name || "Untitled product"}
+        description="Every build of this product. Open a release to make it current or disable it."
+        meta={<StatusBadge status={product.data?.status} />}
+        actions={
+          <Button
+            variant="secondary"
+            leftIcon={<FiRefreshCw />}
+            onClick={releases.refetch}
+            loading={releases.loading}
+          >
+            Refresh
+          </Button>
+        }
+      />
 
-      <nav className={styles.tabs} aria-label="Product sections">
-        <Link
-          className={styles.tab}
-          to={`/admin/products/${productId}`}
-          state={{ from: location.state?.productListFrom || "/admin/products" }}
-        >
-          Overview
-        </Link>
-        <Link className={`${styles.tab} ${styles.tabActive}`} to={`/admin/products/${productId}/releases`}>Releases</Link>
-      </nav>
+      <ProductSubnav productId={productId} active="releases" listFrom={listFrom} />
 
-      <section className={styles.directory} aria-live="polite">
-        <div className={styles.sectionHeader}><div><span className={styles.eyebrow}>Release history</span><h2>Releases</h2></div><span className={styles.muted}>{releases.data.totalItems} total</span></div>
-        {releases.loading ? <LoadingState label="Loading releases…" /> : releases.error ? (
-          <ErrorState error={releases.error} onRetry={releases.refetch} />
-        ) : releases.data.items.length === 0 ? (
-          <div className={styles.statePanel}><h3>No releases</h3><p>This Product does not have any release records yet.</p></div>
-        ) : (
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
-              <thead><tr><th>Version</th><th>Status</th><th>Submission</th><th>Minimum versions</th><th>Build failure</th><th>Published</th><th>Created</th></tr></thead>
-              <tbody>
-                {releases.data.items.map((release) => {
-                  const releaseUrl = `/admin/products/${productId}/releases/${release.id}`;
-                  return (
-                    <tr key={release.id}>
-                      <td data-label="Version"><div className={styles.cellTitle}><Link to={releaseUrl} state={{ from: `${location.pathname}${location.search}`, productListFrom: location.state?.productListFrom }}>{release.version || "Unversioned"}</Link><small>{release.isCurrent ? "Current release" : "Historical release"}</small></div></td>
-                      <td data-label="Status"><StatusBadge status={release.status} current={release.isCurrent} /></td>
-                      <td data-label="Submission"><Link className={styles.viewLink} to={`/admin/submissions/${release.submissionId}`}>Review submission</Link></td>
-                      <td data-label="Minimum versions"><div className={styles.cellTitle}><span>Launcher {release.minimumLauncherVersion}</span><small>Runtime {release.minimumRuntimeVersion}</small></div></td>
-                      <td data-label="Build failure">{release.buildFailureCode || "—"}</td>
-                      <td data-label="Published">{release.publishedAt ? formatCommerceDate(release.publishedAt, { withTime: true }) : "—"}</td>
-                      <td data-label="Created">{formatCommerceDate(release.createdAt, { withTime: true })}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <Pagination page={releases.data.page} totalPages={releases.data.totalPages} totalItems={releases.data.totalItems} onChange={(page) => setSearchParams(releasePaginationToSearchParams({ ...pagination, page }))} />
-      </section>
-    </div>
+      <div>
+        <Table
+          caption="Releases"
+          loading={releases.loading}
+          error={releases.error?.message}
+          onRetry={releases.refetch}
+          rows={releases.data.items}
+          rowKey={(row) => row.id}
+          onRowClick={openRelease}
+          empty={<EmptyState icon={<FiPackage />} title="No releases" description="This product has not been built yet." />}
+          columns={[
+            {
+              key: "version",
+              header: "Version",
+              render: (release) => (
+                <span className={frame.stack}>
+                  <strong className={frame.mono}>v{release.version || "?"}</strong>
+                  {release.isCurrent ? <span className={frame.sub}>Current</span> : null}
+                </span>
+              ),
+            },
+            { key: "status", header: "Status", render: (release) => <StatusBadge status={release.status} /> },
+            {
+              key: "minimum",
+              header: "Requires",
+              render: (release) => (
+                <span className={frame.stack}>
+                  <span className={frame.sub}>Launcher {release.minimumLauncherVersion}</span>
+                  <span className={frame.sub}>Runtime {release.minimumRuntimeVersion}</span>
+                </span>
+              ),
+            },
+            {
+              key: "failure",
+              header: "Build error",
+              render: (release) =>
+                release.buildFailureCode ? (
+                  <span className={frame.mono}>{release.buildFailureCode}</span>
+                ) : (
+                  <span className={frame.sub}>—</span>
+                ),
+            },
+            { key: "published", header: "Published", render: (release) => when(release.publishedAt) },
+            {
+              key: "submission",
+              header: <span className="visually-hidden">Submission</span>,
+              align: "right",
+              render: (release) => (
+                <Link
+                  to={`/admin/submissions/${release.submissionId}`}
+                  onClick={(event) => event.stopPropagation()}
+                >
+                  Submission
+                </Link>
+              ),
+            },
+          ]}
+        />
+        <Pagination
+          page={releases.data.page}
+          totalPages={releases.data.totalPages}
+          totalItems={releases.data.totalItems}
+          limit={releases.data.limit}
+          onChange={(page) => setSearchParams(releasePaginationToSearchParams({ ...pagination, page }))}
+        />
+      </div>
+    </ProductFrame>
   );
 }

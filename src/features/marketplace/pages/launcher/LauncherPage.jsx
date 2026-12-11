@@ -1,3 +1,4 @@
+import "../../styles/landingLight.css";
 import styles from "./LauncherPage.module.css";
 
 import { FiDownload, FiMonitor, FiCpu, FiWifi } from "react-icons/fi";
@@ -12,7 +13,7 @@ import { HiOutlineTerminal } from "react-icons/hi";
 import { TbPlugConnected } from "react-icons/tb";
 import { GoArrowRight } from "react-icons/go";
 import { RiLoader4Line } from "react-icons/ri";
-import Button from "@components/common/Button";
+import Button from "../../components/LandingButton";
 import { releaseApi } from "@/features/admin/pages/launcher-release/api/api";
 import { useEffect, useState } from "react";
 import { staticApi } from "@/common/api/static/staticApi";
@@ -83,7 +84,7 @@ const SYS_REQS = [
   {
     icon: <HiOutlineTerminal size={14} />,
     label: "Free disk space",
-    value: "180 MB cho Launcher core",
+    value: "180 MB for the Launcher core",
   },
   {
     icon: <FiWifi size={14} />,
@@ -250,7 +251,7 @@ const LauncherPage = () => {
                   <span className={styles.dotGreen} />
                 </div>
                 <div className={styles.mockupTitle}>
-                  <TbPlugConnected size={12} color="#59e4f2" />
+                  <TbPlugConnected size={12} color="var(--lp-t-59e4f2, #59e4f2)" />
                   &nbsp;A2MaTeX Launcher – v2.4.0 [CONNECTED]
                 </div>
                 <div className={styles.mockupLocked}>
@@ -279,7 +280,7 @@ const LauncherPage = () => {
                 <span className={styles.mockupSectionLabel}>ACTIVE TOOLS</span>
                 {ACTIVE_TOOLS.map((t) => (
                   <div key={t.name} className={styles.toolRow}>
-                    <FiCpu size={13} color="#59e4f2" />
+                    <FiCpu size={13} color="var(--lp-t-59e4f2, #59e4f2)" />
                     <span className={styles.toolName}>{t.name}</span>
                     <button
                       className={
@@ -424,9 +425,9 @@ const LauncherPage = () => {
 
                 <div className={styles.sysCta}>
                   <p className={styles.sysCtaText}>
-                    HAVEN'T HAS ANY TOOL? <br />
+                    Don't have a tool yet? <br />
                     <a href="/" className={styles.sysCtaLink}>
-                      Explore 450+ tool in out market <GoArrowRight size={13} />
+                      Explore the tools in our marketplace <GoArrowRight size={13} />
                     </a>
                   </p>
                   <Button href="/" className={styles.sysCtaBtn}>Go to Market →</Button>

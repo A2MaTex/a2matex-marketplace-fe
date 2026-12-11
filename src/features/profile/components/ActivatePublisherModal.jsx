@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import DOMPurify from "dompurify";
 import { BsRocketTakeoff, BsXLg, BsCheckLg, BsFileText } from "react-icons/bs";
 import { FiRefreshCw, FiAlertTriangle } from "react-icons/fi";
 import { termApi } from "@/features/term/termApi";
@@ -73,6 +74,16 @@ const ActivatePublisherModal = ({ onSuccess, onClose }) => {
     }
   };
 
+  // Terms are admin-authored HTML; sanitize before rendering.
+  const safeTermHtml = useMemo(
+    () =>
+      DOMPurify.sanitize(term?.content ?? "", {
+        FORBID_TAGS: ["form", "iframe", "object", "embed", "style", "script"],
+        FORBID_ATTR: ["style"],
+      }),
+    [term?.content],
+  );
+
   const formattedDate = term?.publishedAt
     ? new Date(term.publishedAt).toLocaleDateString("en-GB", {
         day: "2-digit",
@@ -95,7 +106,7 @@ const ActivatePublisherModal = ({ onSuccess, onClose }) => {
         {/* ── Header ── */}
         <div className={styles.header}>
           <span className={styles.headerTitle} id="pub-modal-title">
-            <BsRocketTakeoff size={14} /> Activate Publisher Role
+            <BsRocketTakeoff aria-hidden="true" /> Activate publisher account
           </span>
           <button
             className={styles.closeBtn}
@@ -137,7 +148,7 @@ const ActivatePublisherModal = ({ onSuccess, onClose }) => {
 
               <div
                 className={styles.termContent}
-                dangerouslySetInnerHTML={{ __html: term.content }}
+                dangerouslySetInnerHTML={{ __html: safeTermHtml }}
               />
               {/* Checkbox */}
               <label className={styles.checkboxLabel}>
@@ -149,7 +160,7 @@ const ActivatePublisherModal = ({ onSuccess, onClose }) => {
                   disabled={activating}
                 />
                 <span className={styles.checkboxText}>
-                  I have read and agree to the platform's terms and conditions
+                  I have read and agree to the Publisher Terms
                 </span>
               </label>
 
@@ -184,7 +195,7 @@ const ActivatePublisherModal = ({ onSuccess, onClose }) => {
               </>
             ) : (
               <>
-                <BsCheckLg size={13} /> Confirm &amp; Activate
+                <BsCheckLg aria-hidden="true" /> Accept and activate
               </>
             )}
           </button>

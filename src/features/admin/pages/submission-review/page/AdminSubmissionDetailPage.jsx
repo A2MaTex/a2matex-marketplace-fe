@@ -1,16 +1,15 @@
 import { useMemo, useState } from "react";
-import {
-  FiAlertTriangle,
-  FiArrowLeft,
-  FiCheck,
-  FiChevronRight,
-  FiClock,
-  FiEdit3,
-  FiRefreshCw,
-  FiShield,
-  FiSlash,
-} from "react-icons/fi";
+import { FiArrowLeft, FiCheck, FiEdit3, FiRefreshCw, FiSlash } from "react-icons/fi";
 import { Link, useLocation, useParams } from "react-router-dom";
+import {
+  Alert,
+  Button,
+  Card,
+  ErrorState,
+  PageHeader,
+  Skeleton,
+  useToast,
+} from "@/common/components/ui";
 import { adminSubmissionApi } from "../api/adminSubmissionApi";
 import ScanFindings from "../components/ScanFindings";
 import ScanRetryDialog from "../components/ScanRetryDialog";
@@ -27,37 +26,47 @@ import { toAdminSubmissionError } from "../model/adminSubmissionError";
 import { formatAdminSubmissionDate } from "../model/adminSubmissionPresentation";
 import { isSubmissionUuid } from "../model/adminSubmissionQuery";
 import { reviewEligibility } from "../model/adminSubmissionReview";
-import styles from "./AdminSubmissionReview.module.css";
+import frame from "../../../components/layout/AdminPage.module.css";
 
-const DetailState = ({ error, onRetry }) => (
-  <div className={styles.detailState} role={error ? "alert" : "status"}>
-    <span>
-      {error?.kind === "forbidden" ? (
-        <FiShield />
-      ) : error ? (
-        <FiAlertTriangle />
-      ) : (
-        <span className={styles.largeSpinner} />
-      )}
-    </span>
-    <h1>{error ? (error.kind === "forbidden" ? "Permission required" : "Submission unavailable") : "Loading evidence…"}</h1>
-    <p>{error?.message ?? "Verifying the Admin projection and immutable snapshots."}</p>
-    {error?.detail ? <code>{error.detail}</code> : null}
-    {error && error.kind !== "forbidden" && onRetry ? (
-      <button type="button" onClick={onRetry}><FiRefreshCw /> Try again</button>
-    ) : null}
+const DECISION_TOAST = {
+  APPROVE: ["Submission approved", "The release build has been queued."],
+  REQUEST_CHANGES: ["Changes requested", "The publisher can see your message."],
+  REJECT: ["Submission rejected", "The publisher can see your message."],
+};
+
+const Shell = ({ backTo, children }) => (
+  <div className={frame.page}>
+    <div className={frame.inner}>
+      <Link className={frame.back} to={backTo}>
+        <FiArrowLeft aria-hidden="true" /> Submission Review
+      </Link>
+      {children}
+    </div>
   </div>
 );
+
+function decisionHeading(submission, eligibility) {
+  if (["APPROVED", "CHANGES_REQUESTED", "REJECTED"].includes(submission.status)) {
+    return ["Review done", "This submission is closed and can no longer be changed."];
+  }
+  if (eligibility.canReview) {
+    return ["Ready for your decision", "Check the scan, listing and workflow, then decide."];
+  }
+  if (eligibility.canRetryScan) {
+    return ["Scan needs attention", "The scan did not finish. Run it again before reviewing."];
+  }
+  return ["Waiting for the scan", "You can review once the automatic scan has finished."];
+}
 
 export default function AdminSubmissionDetailPage() {
   const { submissionId } = useParams();
   const location = useLocation();
+  const toast = useToast();
   const detail = useAdminSubmission(submissionId);
   const nodeCatalog = useNodeCatalog();
   const [dialog, setDialog] = useState(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState(null);
-  const [announcement, setAnnouncement] = useState("");
   const references = useAdminSubmissionReferences({
     userIds: [detail.data?.createdById, detail.data?.updatedById],
     publisherAccountId: detail.data?.productSnapshot?.publisherAccountId,
@@ -71,12 +80,16 @@ export default function AdminSubmissionDetailPage() {
 
   if (!isSubmissionUuid(submissionId)) {
     return (
-      <div className={styles.detailPage}>
-        <Link className={styles.backLink} to="/admin/submissions"><FiArrowLeft /> Submission Review</Link>
-        <DetailState error={{ kind: "not-found", message: "The submission ID is invalid." }} />
-      </div>
+      <Shell backTo="/admin/submissions">
+        <ErrorState title="Submission not found" message="The link has an invalid submission ID." />
+      </Shell>
     );
   }
+
+  const openDialog = (name) => {
+    setDialog(name);
+    setActionError(null);
+  };
 
   const closeDialog = () => {
     if (busy) return;
@@ -91,9 +104,9 @@ export default function AdminSubmissionDetailPage() {
       await adminSubmissionApi.retryScan(submissionId);
       await detail.refetch();
       setDialog(null);
-      setAnnouncement("Scan recovery request accepted. The server state has been refreshed.");
+      toast.success("Scan requested", "The page will show the result when the scan finishes.");
     } catch (error) {
-      const mapped = toAdminSubmissionError(error, "Unable to recover this scan.");
+      const mapped = toAdminSubmissionError(error, "Unable to restart this scan.");
       await detail.refetch();
       setActionError(mapped);
     } finally {
@@ -108,9 +121,10 @@ export default function AdminSubmissionDetailPage() {
       await adminSubmissionApi.review(submissionId, request);
       await detail.refetch();
       setDialog(null);
-      setAnnouncement(`Decision saved: ${request.decision.replaceAll("_", " ").toLowerCase()}.`);
+      const [title, body] = DECISION_TOAST[request.decision] ?? ["Decision saved", ""];
+      toast.success(title, body);
     } catch (error) {
-      const mapped = toAdminSubmissionError(error, "Unable to save this review decision.");
+      const mapped = toAdminSubmissionError(error, "Unable to save this decision.");
       if (mapped.uncertain || mapped.conflict) await detail.refetch();
       setActionError(mapped);
     } finally {
@@ -118,72 +132,109 @@ export default function AdminSubmissionDetailPage() {
     }
   };
 
-  if (detail.loading && !detail.data) return <div className={styles.detailPage}><DetailState /></div>;
+  if (detail.loading && !detail.data) {
+    return (
+      <Shell backTo={backTo}>
+        <Skeleton height={56} />
+        <Skeleton height={240} />
+      </Shell>
+    );
+  }
+
   if (detail.error || !detail.data) {
     return (
-      <div className={styles.detailPage}>
-        <Link className={styles.backLink} to={backTo}><FiArrowLeft /> Submission Review</Link>
-        <DetailState error={detail.error} onRetry={detail.refetch} />
-      </div>
+      <Shell backTo={backTo}>
+        <ErrorState
+          title={detail.error?.kind === "forbidden" ? "Permission required" : "Submission unavailable"}
+          message={detail.error?.message}
+          onRetry={detail.error?.kind === "forbidden" ? undefined : detail.refetch}
+        />
+      </Shell>
     );
   }
 
   const submission = detail.data;
   const scanSummary = submission.scanResult?.summary ?? null;
-  const terminal = ["APPROVED", "CHANGES_REQUESTED", "REJECTED"].includes(submission.status);
+  const [heading, headingHint] = decisionHeading(submission, eligibility);
+  const reviewer = submission.updatedById
+    ? references.users[submission.updatedById]?.name ?? "…"
+    : "Not reviewed yet";
 
   return (
-    <div className={styles.detailPage}>
-      <div className={styles.detailTopbar}>
-        <Link className={styles.backLink} to={backTo}><FiArrowLeft /> Back to submissions</Link>
-        <button type="button" onClick={detail.refetch} disabled={detail.loading} aria-label="Refresh submission">
-          <FiRefreshCw className={detail.loading ? styles.spinning : ""} />
-        </button>
-      </div>
+    <Shell backTo={backTo}>
+      <PageHeader
+        title={submission.productSnapshot.name}
+        description={submission.productSnapshot.shortDescription}
+        meta={
+          <span className={frame.badges}>
+            <SubmissionStatusBadge status={submission.status} />
+            <ScanStatusBadge status={submission.scanStatus} />
+            <span className={frame.sub}>
+              Submission #{submission.number} · v{submission.releaseRequest.version} · submitted{" "}
+              {formatAdminSubmissionDate(submission.createdAt)}
+            </span>
+          </span>
+        }
+        actions={
+          <Button
+            variant="secondary"
+            leftIcon={<FiRefreshCw />}
+            onClick={detail.refetch}
+            loading={detail.loading}
+          >
+            Refresh
+          </Button>
+        }
+      />
 
-      <header className={styles.detailHero}>
-        <div className={styles.detailHeroMain}>
-          <span className={styles.eyebrow}>Submission #{submission.number} · frozen evidence</span>
-          <h1>{submission.productSnapshot.name}</h1>
-          <p>{submission.productSnapshot.shortDescription}</p>
-          <div><SubmissionStatusBadge status={submission.status} /><ScanStatusBadge status={submission.scanStatus} attempt={submission.scanAttempt} /></div>
-        </div>
-        <dl className={styles.heroMetadata}>
-          <div><dt>Requested</dt><dd>v{submission.releaseRequest.version}</dd></div>
-          <div><dt>Created</dt><dd>{formatAdminSubmissionDate(submission.createdAt)}</dd></div>
-          <div><dt>Submission</dt><dd>#{submission.number}</dd></div>
-          <div><dt>Reviewer</dt><dd>{submission.updatedById ? references.users[submission.updatedById]?.name ?? "Loading reviewer…" : "Not reviewed"}</dd></div>
-        </dl>
-      </header>
+      <div className={frame.detailLayout}>
+        <div className={frame.main}>
+          <Card
+            title="Automatic scan"
+            description={submission.scannerVersion ? `Scanner ${submission.scannerVersion}` : undefined}
+          >
+            <div className={frame.stackLg}>
+              <ScanSummary summary={scanSummary} />
+              {scanSummary?.truncated ? (
+                <Alert tone="warning" title="Findings were cut short">
+                  The scanner stopped listing findings early. Don't assume the rest passed.
+                </Alert>
+              ) : null}
+              {submission.scanResult ? (
+                <ScanFindings
+                  findings={submission.scanResult.findings}
+                  revision={submission.workflowRevision}
+                  submissionId={submission.id}
+                  catalog={nodeCatalog.data}
+                />
+              ) : (
+                <p className={frame.muted}>
+                  No scan result yet (status: {submission.scanStatus.toLowerCase()}).
+                </p>
+              )}
+            </div>
+          </Card>
 
-      <p className={styles.srOnly} aria-live="polite">{announcement}</p>
-
-      <div className={styles.detailColumns}>
-        <div className={styles.evidenceColumn}>
-          <section className={`${styles.panel} ${styles.scanPanel}`}>
-            <header className={styles.panelHeader}>
-              <span className={styles.panelIcon}><FiShield /></span>
-              <div><p>Automated evidence</p><h2>Scanner report</h2></div>
-              <small>{submission.scannerVersion || "Version unavailable"}</small>
-            </header>
-            <ScanSummary summary={scanSummary} />
-            {scanSummary?.truncated ? (
-              <div className={styles.truncatedNotice}><FiAlertTriangle /> The result was truncated by the scanner. Review available findings and do not assume omitted evidence passed.</div>
-            ) : null}
-            {submission.scanResult ? (
-              <ScanFindings
-                findings={submission.scanResult.findings}
-                revision={submission.workflowRevision}
-                submissionId={submission.id}
-                catalog={nodeCatalog.data}
-              />
-            ) : (
-              <div className={styles.noScanResult}>
-                <FiClock />
-                <div><strong>No completed scan result</strong><p>Status: {submission.scanStatus}. Scanner findings become available only after a completed business scan.</p></div>
+          {submission.reviewFeedback ? (
+            <Card
+              title="Previous decision"
+              description={`Sent to the publisher ${formatAdminSubmissionDate(submission.reviewedAt)}`}
+            >
+              <div className={frame.stackLg}>
+                <p className={frame.prose}>{submission.reviewFeedback.summary}</p>
+                {submission.reviewFeedback.items.length ? (
+                  <ol className={frame.stackLg}>
+                    {submission.reviewFeedback.items.map((item, index) => (
+                      <li key={`${item.nodeId ?? "general"}:${index}`}>
+                        <span className={frame.prose}>{item.message}</span>
+                        {item.nodeId ? <span className={frame.sub}> · node {item.nodeId}</span> : null}
+                      </li>
+                    ))}
+                  </ol>
+                ) : null}
               </div>
-            )}
-          </section>
+            </Card>
+          ) : null}
 
           <SubmissionSnapshot submission={submission} />
           <SubmissionWorkflowPreview
@@ -191,81 +242,78 @@ export default function AdminSubmissionDetailPage() {
             submissionId={submission.id}
             catalogState={nodeCatalog}
           />
-
-          {submission.reviewFeedback ? (
-            <section className={`${styles.panel} ${styles.reviewResult}`}>
-              <header className={styles.panelHeader}>
-                <span className={styles.panelIcon}><FiEdit3 /></span>
-                <div><p>Publisher-visible</p><h2>Previous review result</h2></div>
-                <small>{formatAdminSubmissionDate(submission.reviewedAt)}</small>
-              </header>
-              <blockquote>{submission.reviewFeedback.summary}</blockquote>
-              {submission.reviewFeedback.items.length ? (
-                <ol>{submission.reviewFeedback.items.map((item, index) => (
-                  <li key={`${item.nodeId ?? "general"}:${index}`}>
-                    {item.nodeId ? <code>{item.nodeId}</code> : null}<span>{item.message}</span>
-                  </li>
-                ))}</ol>
-              ) : null}
-            </section>
-          ) : null}
         </div>
 
-        <aside className={styles.actionColumn} aria-label="Submission controls">
-          <section className={styles.actionCard}>
-            <span className={styles.actionOrb}><FiShield /></span>
-            <p>Authoritative controls</p>
-            <h2>{terminal ? "Review completed" : eligibility.canReview ? "Ready for your decision" : eligibility.canRetryScan ? "Scanner recovery available" : "Waiting for state change"}</h2>
-            <p className={styles.actionDescription}>
-              {terminal
-                ? "This submission is read-only. Identical PUT replay is reserved for recovery, not exposed as a normal action."
-                : "The backend rechecks permissions, scan state, Product eligibility and Publisher eligibility inside the transaction."}
-            </p>
+        <aside className={frame.side} aria-label="Decision">
+          <Card title={heading} description={headingHint}>
+            <div className={frame.actionList}>
+              {eligibility.canReview ? (
+                <>
+                  <Button
+                    leftIcon={<FiCheck />}
+                    disabled={!eligibility.canApprove}
+                    onClick={() => openDialog("APPROVE")}
+                  >
+                    Approve
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    leftIcon={<FiEdit3 />}
+                    onClick={() => openDialog("REQUEST_CHANGES")}
+                  >
+                    Request changes
+                  </Button>
+                  <Button variant="danger" leftIcon={<FiSlash />} onClick={() => openDialog("REJECT")}>
+                    Reject
+                  </Button>
+                </>
+              ) : null}
+              {eligibility.canRetryScan ? (
+                <Button variant="secondary" leftIcon={<FiRefreshCw />} onClick={() => openDialog("retry")}>
+                  {submission.scanStatus === "QUEUED" ? "Send scan again" : "Run scan again"}
+                </Button>
+              ) : null}
+              {submission.scanStatus === "FAILED" && submission.status === "READY_FOR_REVIEW" ? (
+                <p className={frame.sub}>Approve is off because the scan failed.</p>
+              ) : null}
+            </div>
+          </Card>
 
-            {eligibility.canRetryScan ? (
-              <button className={styles.retryButton} type="button" onClick={() => { setDialog("retry"); setActionError(null); }}>
-                <FiRefreshCw />{submission.scanStatus === "QUEUED" ? "Republish scan job" : "Retry scan"}
-              </button>
-            ) : null}
-
-            {eligibility.canReview ? (
-              <div className={styles.reviewActions}>
-                <button type="button" className={styles.approveButton} disabled={!eligibility.canApprove} onClick={() => { setDialog("APPROVE"); setActionError(null); }}>
-                  <span className={styles.reviewActionIcon}><FiCheck /></span>
-                  <span className={styles.reviewActionCopy}><strong>Approve release</strong><small>Accept the frozen evidence</small></span>
-                  <FiChevronRight className={styles.reviewActionArrow} />
-                </button>
-                <button type="button" className={styles.requestChangesButton} onClick={() => { setDialog("REQUEST_CHANGES"); setActionError(null); }}>
-                  <span className={styles.reviewActionIcon}><FiEdit3 /></span>
-                  <span className={styles.reviewActionCopy}><strong>Request changes</strong><small>Return actionable feedback</small></span>
-                  <FiChevronRight className={styles.reviewActionArrow} />
-                </button>
-                <button type="button" className={styles.rejectButton} onClick={() => { setDialog("REJECT"); setActionError(null); }}>
-                  <span className={styles.reviewActionIcon}><FiSlash /></span>
-                  <span className={styles.reviewActionCopy}><strong>Reject submission</strong><small>Close this review permanently</small></span>
-                  <FiChevronRight className={styles.reviewActionArrow} />
-                </button>
+          <Card title="Details">
+            <dl className={frame.facts}>
+              <div>
+                <dt>Publisher</dt>
+                <dd>{references.publisher?.name ?? "…"}</dd>
               </div>
-            ) : null}
-            {submission.scanStatus === "FAILED" && submission.status === "READY_FOR_REVIEW" ? (
-              <small className={styles.disabledReason}>Approval is disabled because the business scan failed.</small>
-            ) : null}
-          </section>
-
-          <section className={styles.identityCard}>
-            <h3>Evidence identity</h3>
-            <dl>
-              <div><dt>Product</dt><dd>{submission.productSnapshot.name}</dd></div>
-              <div><dt>Publisher</dt><dd>{references.publisher?.name ?? "Loading publisher…"}</dd></div>
-              <div><dt>Project</dt><dd>{references.project?.name ?? "Loading project…"}</dd></div>
-              <div><dt>Created by</dt><dd>{references.users[submission.createdById]?.name ?? "Loading user…"}</dd></div>
+              <div>
+                <dt>Project</dt>
+                <dd>{references.project?.name ?? "…"}</dd>
+              </div>
+              <div>
+                <dt>Submitted by</dt>
+                <dd>{references.users[submission.createdById]?.name ?? "…"}</dd>
+              </div>
+              <div>
+                <dt>Reviewer</dt>
+                <dd>{reviewer}</dd>
+              </div>
+              <div>
+                <dt>Scan attempt</dt>
+                <dd>{submission.scanAttempt}</dd>
+              </div>
             </dl>
-          </section>
+          </Card>
         </aside>
       </div>
 
       {dialog === "retry" ? (
-        <ScanRetryDialog submission={submission} busy={busy} error={actionError} onConfirm={retryScan} onClose={closeDialog} />
+        <ScanRetryDialog
+          submission={submission}
+          busy={busy}
+          error={actionError}
+          onConfirm={retryScan}
+          onClose={closeDialog}
+        />
       ) : null}
       {["APPROVE", "REQUEST_CHANGES", "REJECT"].includes(dialog) ? (
         <SubmissionReviewDialog
@@ -278,6 +326,6 @@ export default function AdminSubmissionDetailPage() {
           onClose={closeDialog}
         />
       ) : null}
-    </div>
+    </Shell>
   );
 }

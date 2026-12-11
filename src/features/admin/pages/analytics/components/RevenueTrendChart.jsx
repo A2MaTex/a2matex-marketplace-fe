@@ -67,7 +67,7 @@ export default function RevenueTrendChart({ series }) {
               : ""
           }
         />
-        <Legend wrapperStyle={{ fontSize: 11, color: CHART_COLORS.text }} />
+        <Legend wrapperStyle={{ fontSize: 12, color: CHART_COLORS.text }} />
         <Area
           type="monotone"
           dataKey="gross"

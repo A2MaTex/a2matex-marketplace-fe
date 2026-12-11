@@ -1,56 +1,75 @@
-.panel { position: sticky; top: 88px; display: flex; flex-direction: column; gap: 14px; overflow: hidden; padding: 25px; border-radius: 20px; background: radial-gradient(circle at 100% 0%, rgba(102, 231, 218, 0.13), transparent 40%), linear-gradient(145deg, rgba(16, 27, 38, 0.94), rgba(8, 15, 24, 0.98)); box-shadow: 0 24px 70px rgba(0, 0, 0, 0.28), inset 0 0 0 1px rgba(139, 184, 198, 0.15); }
-.eyebrow { color: #66e7da; font-size: 10px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; }
-.panel h2 { margin: 0; color: #f2f6ff; font-size: 18px; }
-.price { padding: 8px 0 16px; border-bottom: 1px solid rgba(139, 151, 184, 0.14); color: #fff; font-size: clamp(28px, 3vw, 39px); font-weight: 850; letter-spacing: -0.05em; }
-.details { display: flex; flex-direction: column; gap: 11px; margin: 0; }
-.details div { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.details dt { color: #707c93; font-size: 12px; }
-.details dd { margin: 0; color: #c9d1df; font-size: 12px; font-weight: 700; text-align: right; }
-.selectedNote, .checkoutNote { display: flex; gap: 9px; border-radius: 12px; font-size: 12px; line-height: 1.6; }
-.selectedNote { align-items: center; padding: 10px 12px; background: rgba(102, 231, 218, 0.08); color: #75e7dc; }
-.currentAccessNote, .accessCheckNote, .accessCheckError { display: flex; align-items: flex-start; gap: 9px; padding: 12px; border-radius: 12px; font-size: 11px; line-height: 1.55; }
-.currentAccessNote { border: 1px solid rgba(102, 231, 218, 0.2); background: rgba(102, 231, 218, 0.08); color: #75e7dc; }
-.accessCheckNote { border: 1px solid rgba(139, 151, 184, 0.13); background: rgba(139, 151, 184, 0.04); color: #9aa8bd; }
-.accessCheckError { border: 1px solid rgba(248, 113, 113, 0.2); background: rgba(248, 113, 113, 0.06); color: #e19a9a; }
-.currentAccessNote svg, .accessCheckNote svg, .accessCheckError svg { flex: 0 0 auto; margin-top: 2px; }
-.accessCheckNote svg { animation: access-check-spin 1.2s linear infinite; }
-@keyframes access-check-spin { to { transform: rotate(360deg); } }
-.checkoutNote { align-items: flex-start; margin-top: 2px; padding: 13px; border: 1px solid rgba(139, 151, 184, 0.13); background: rgba(139, 151, 184, 0.04); color: #7f8ba1; }
-.checkoutNote svg { flex: 0 0 auto; margin-top: 3px; }
-.checkoutNote p { margin: 0; }
-.balance { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 0 2px; border-top: 1px solid rgba(139, 151, 184, 0.14); }
-.balance span { color: #707c93; font-size: 11px; }
-.balance strong { color: #8ceae1; font-size: 12px; }
-.pendingNote, .blockedNote { display: flex; align-items: flex-start; gap: 9px; padding: 12px; border-radius: 12px; font-size: 11px; line-height: 1.55; }
-.pendingNote { border: 1px solid rgba(249, 183, 80, 0.18); background: rgba(249, 183, 80, 0.055); color: #c99e57; }
-.blockedNote { border: 1px solid rgba(248, 113, 113, 0.18); background: rgba(248, 113, 113, 0.055); color: #d68b8b; }
-.pendingNote svg, .blockedNote svg { flex: 0 0 auto; margin-top: 2px; }
-.pendingNote p, .blockedNote p { margin: 0; }
-.purchaseButton {
-  margin-top: 2px;
-  border-radius: 12px;
-  background: linear-gradient(90deg, #068eb4 0%, #59e4f2 50%, #068eb4 100%);
-  background-size: 100% 100%;
-  box-shadow:
-    0 13px 32px rgba(50, 221, 207, 0.34),
-    0 0 25px rgba(78, 221, 240, 0.13),
-    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+.panel {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+  font-family: var(--font-sans);
 }
-.purchaseButton:hover:not(:disabled) {
-  background-position: initial;
-  box-shadow:
-    0 18px 42px rgba(50, 221, 207, 0.46),
-    0 0 36px rgba(78, 221, 240, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.5);
-  transform: translateY(-2px);
+
+.summary {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
 }
-.lockedButton,
-.lockedButton:disabled {
-  border: 1px solid rgba(139, 151, 184, 0.18);
-  background: rgba(76, 87, 105, 0.223);
-  color: #8c98aa;
-  box-shadow: none;
+
+.priceRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
 }
-.purchaseFootnote { margin: -3px 0 0; color: #59677a; font-size: 10px; line-height: 1.5; text-align: center; }
-@media (max-width: 960px) { .panel { position: static; } }
-@media (prefers-reduced-motion: reduce) { .accessCheckNote svg { animation: none; } }
+
+.price {
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-3xl);
+  font-weight: var(--weight-medium);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.period {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-sm);
+}
+
+.details div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.details dt {
+  color: var(--color-text-muted);
+}
+
+.details dd {
+  margin: 0;
+  color: var(--color-text);
+  font-weight: var(--weight-medium);
+  text-align: right;
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.footnote {
+  margin: 0;
+  color: var(--color-text-subtle);
+  font-size: var(--text-xs);
+  line-height: var(--leading-normal);
+  text-align: center;
+}

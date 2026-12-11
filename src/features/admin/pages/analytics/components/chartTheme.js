@@ -1,15 +1,16 @@
 import { formatVndAmount } from "@/features/commerce/model/money";
 
-// Lấy từ UserManage.module.css để chart không lệch tông với phần còn lại của trang admin.
+// Theme tokens, so the charts follow light/dark like the rest of the Admin Hub.
+// SVG fill/stroke accept var() because Recharts writes them as presentation attributes.
 export const CHART_COLORS = {
-  accent: "#5fcfe8",
-  gold: "#e0a84f",
-  green: "#4fe081",
-  grid: "#202b38",
-  axis: "#6b7a8d",
-  surface: "#0f141b",
-  border: "#202b38",
-  text: "#c9d1d9",
+  accent: "var(--color-primary)",
+  gold: "var(--color-warning)",
+  green: "var(--color-success)",
+  grid: "var(--color-border)",
+  axis: "var(--color-text-subtle)",
+  surface: "var(--color-surface-raised)",
+  border: "var(--color-border)",
+  text: "var(--color-text)",
 };
 
 // Recharts chỉ vẽ được Number, mà tiền trong hệ thống là BigInt gửi dưới dạng chuỗi thập

@@ -1,40 +1,30 @@
-.filterGrid {
+.filters {
+  display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-3);
 }
 
-.ledgerTable td,
-.ledgerTable th {
+.filterActions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.nowrap,
+.amount {
   white-space: nowrap;
 }
 
-.numeric {
-  text-align: right;
+.amount {
   font-variant-numeric: tabular-nums;
 }
 
-/* `.table th` ở stylesheet dùng chung đặt text-align: left và THẮNG `.numeric` vì nó có
-   thêm một selector phần tử. Không có dòng này thì tiêu đề cột số nằm trái còn số nằm
-   phải — đúng cái lệch nhìn thấy trên màn hình. */
-.ledgerTable th.numeric {
-  text-align: right;
+.credit {
+  color: var(--color-success);
 }
 
-.ledgerTable td.credit {
-  color: #4fe081;
-}
-
-.ledgerTable td.debit {
-  color: #ff7b83;
-}
-
-.accountCell {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.accountCell small {
-  opacity: 0.7;
+.debit {
+  color: var(--color-danger);
 }
 
 .note {
@@ -47,7 +37,13 @@
 }
 
 @media (max-width: 1100px) {
-  .filterGrid {
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .filters {
     grid-template-columns: minmax(0, 1fr);
   }
 }

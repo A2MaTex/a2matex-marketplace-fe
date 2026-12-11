@@ -5,18 +5,18 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(2, 6, 12, 0.76);
+  background: var(--color-overlay);
   backdrop-filter: blur(6px);
 }
 
 .dialog {
   width: min(100%, 520px);
   overflow: hidden;
-  border: 1px solid #263347;
+  border: 1px solid var(--color-border);
   border-radius: 14px;
-  color: #d9e4f0;
-  background: #0d1420;
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.48);
+  color: var(--color-text);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-md);
   animation: enter 160ms ease-out;
 }
 
@@ -31,7 +31,7 @@
   align-items: start;
   gap: 12px;
   padding: 18px 18px 16px;
-  border-bottom: 1px solid #1b2636;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .header h2 {
@@ -41,7 +41,7 @@
 
 .header p {
   margin-top: 4px;
-  color: #748298;
+  color: var(--color-text-muted);
   font-size: 12px;
   line-height: 1.55;
 }
@@ -52,13 +52,13 @@
   display: grid;
   place-items: center;
   border-radius: 9px;
-  color: #68d7eb;
-  background: rgba(64, 211, 233, 0.1);
+  color: var(--color-primary);
+  background: var(--color-primary-soft);
 }
 
 .dangerIcon {
-  color: #ff8993;
-  background: rgba(255, 98, 112, 0.1);
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
 }
 
 .closeButton {
@@ -68,12 +68,12 @@
   place-items: center;
   border: 0;
   border-radius: 7px;
-  color: #728096;
+  color: var(--color-text-subtle);
   background: transparent;
   cursor: pointer;
 }
 
-.closeButton:hover { color: #d8e3ef; background: #151e2c; }
+.closeButton:hover { color: var(--color-text); background: var(--color-surface-raised); }
 
 .body {
   display: flex;
@@ -86,7 +86,7 @@
   display: flex;
   flex-direction: column;
   gap: 7px;
-  color: #aab7c8;
+  color: var(--color-text-muted);
   font-size: 12px;
   font-weight: 650;
 }
@@ -94,11 +94,11 @@
 .field input,
 .field textarea {
   width: 100%;
-  border: 1px solid #263449;
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   outline: 0;
-  color: #dde7f2;
-  background: #0a101a;
+  color: var(--color-text);
+  background: var(--color-surface);
   font: inherit;
   font-size: 12px;
 }
@@ -106,24 +106,24 @@
 .field input { height: 40px; padding: 0 11px; }
 .field textarea { resize: vertical; min-height: 108px; padding: 10px 11px; line-height: 1.5; }
 .field input:focus,
-.field textarea:focus { border-color: #38bad3; box-shadow: 0 0 0 3px rgba(56, 186, 211, 0.1); }
-.field small { align-self: flex-end; color: #56647a; font-weight: 400; }
+.field textarea:focus { border-color: var(--color-primary); box-shadow: var(--focus-ring); }
+.field small { align-self: flex-end; color: var(--color-text-subtle); font-weight: 400; }
 
 .archiveMessage {
   padding: 14px;
-  border: 1px solid rgba(255, 105, 118, 0.2);
+  border: 1px solid color-mix(in srgb, var(--color-danger) 40%, transparent);
   border-radius: 9px;
-  background: rgba(255, 105, 118, 0.055);
+  background: var(--color-danger-soft);
 }
 
-.archiveMessage p { color: #dce5ef; font-size: 14px; }
-.archiveMessage span { display: block; color: #8d7680; font-size: 12px; }
+.archiveMessage p { color: var(--color-text); font-size: 14px; }
+.archiveMessage span { display: block; color: var(--color-text-subtle); font-size: 12px; }
 
 .error {
   padding: 9px 10px;
   border-radius: 7px;
-  color: #ff9ca5;
-  background: rgba(255, 89, 103, 0.08);
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
   font-size: 10px;
 }
 
@@ -132,8 +132,8 @@
   justify-content: flex-end;
   gap: 9px;
   padding: 13px 18px;
-  border-top: 1px solid #1b2636;
-  background: #0a111c;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
 }
 
 .footer button {
@@ -148,9 +148,9 @@
 
 .footer button:disabled,
 .closeButton:disabled { cursor: wait; opacity: 0.55; }
-.cancelButton { border: 1px solid #283449; color: #98a6b9; background: transparent; }
-.saveButton { border: 0; color: #031216; background: #40d3e9; }
-.archiveButton { border: 1px solid rgba(255, 105, 118, 0.34); color: #ff9ba4; background: rgba(255, 105, 118, 0.08); }
+.cancelButton { border: 1px solid var(--color-border-strong); color: var(--color-text-muted); background: transparent; }
+.saveButton { border: 0; color: var(--color-on-primary); background: var(--color-primary); }
+.archiveButton { border: 1px solid color-mix(in srgb, var(--color-danger) 40%, transparent); color: var(--color-danger); background: var(--color-danger-soft); }
 
 @media (prefers-reduced-motion: reduce) {
   .dialog { animation: none; }

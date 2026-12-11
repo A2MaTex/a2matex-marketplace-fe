@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { IoSearchOutline } from "react-icons/io5";
-import Button from "@components/common/Button";
+import Button from "./LandingButton";
 import styles from "./SearchBar.module.css";
 
 const QUICK_SEARCHES = [

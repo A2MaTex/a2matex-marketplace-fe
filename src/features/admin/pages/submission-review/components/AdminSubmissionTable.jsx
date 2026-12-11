@@ -1,159 +1,122 @@
-import {
-  FiArrowUpRight,
-  FiChevronLeft,
-  FiChevronRight,
-  FiImage,
-  FiInbox,
-} from "react-icons/fi";
-import { Link, useLocation } from "react-router-dom";
+import { FiImage, FiInbox } from "react-icons/fi";
+import { useLocation, useNavigate } from "react-router-dom";
+import { EmptyState, Pagination, Table } from "@/common/components/ui";
 import StaticImage from "@/features/publisher/pages/components/StaticImage";
-import {
-  formatAdminSubmissionDate,
-} from "../model/adminSubmissionPresentation";
+import { formatAdminSubmissionDate } from "../model/adminSubmissionPresentation";
 import { useAdminSubmissionReferences } from "../hooks/useAdminSubmissionReferences";
 import ScanStatusBadge from "./ScanStatusBadge";
 import ScanSummary from "./ScanSummary";
 import SubmissionStatusBadge from "./SubmissionStatusBadge";
-import styles from "../page/AdminSubmissionReview.module.css";
+import frame from "../../../components/layout/AdminPage.module.css";
 
 const ProductIcon = ({ item }) =>
   item.product.iconStaticId ? (
     <StaticImage
       staticId={item.product.iconStaticId}
       variant="small"
-      alt={`${item.product.name} icon`}
-      className={styles.productIcon}
+      alt=""
+      className={frame.entityIcon}
     />
   ) : (
-    <span className={styles.productIconFallback} aria-hidden="true"><FiImage /></span>
+    <span className={frame.entityIcon} aria-hidden="true">
+      <FiImage />
+    </span>
   );
 
-const LoadingRows = () => (
-  <div className={styles.tableSkeleton} aria-label="Loading submissions" aria-live="polite">
-    {Array.from({ length: 6 }, (_, index) => <span key={index} />)}
-  </div>
-);
-
-export default function AdminSubmissionTable({ data, loading, filtered, onPageChange }) {
+export default function AdminSubmissionTable({
+  data,
+  loading,
+  error,
+  onRetry,
+  filtered,
+  onPageChange,
+}) {
   const location = useLocation();
+  const navigate = useNavigate();
   const references = useAdminSubmissionReferences({
     userIds: data.items.map((item) => item.createdById),
   });
   const returnTo = `${location.pathname}${location.search}`;
-  const firstResult = data.totalItems ? (data.page - 1) * data.limit + 1 : 0;
-  const lastResult = Math.min(data.page * data.limit, data.totalItems);
-
-  if (loading && data.items.length === 0) return <LoadingRows />;
-
-  if (!loading && data.items.length === 0) {
-    return (
-      <section className={styles.emptyState}>
-        <span><FiInbox /></span>
-        <h2>No submissions found</h2>
-        <p>Try another review status or remove the exact Product UUID filter.</p>
-      </section>
-    );
-  }
 
   return (
-    <section className={styles.tableCard} aria-busy={loading}>
-      {loading ? <div className={styles.loadingLine} /> : null}
-      <header className={styles.directoryHeader}>
-        <div>
-          <span className={styles.eyebrow}>Submission directory</span>
-          <h2>{filtered ? "Filtered submissions" : "All submissions"}</h2>
-        </div>
-        <span>{firstResult}–{lastResult} of {data.totalItems}</span>
-      </header>
-      <div className={styles.tableScroller}>
-        <table className={styles.submissionTable}>
-          <thead>
-            <tr>
-              <th>Product</th>
-              <th>Submission</th>
-              <th>Submitted by</th>
-              <th>Review status</th>
-              <th>Scanner</th>
-              <th>Findings</th>
-              <th>Updated</th>
-              <th><span className={styles.srOnly}>Open</span></th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.items.map((item) => {
-              const updatedAt = item.updatedAt ?? item.createdAt;
+    <>
+      <Table
+        caption="Submissions"
+        loading={loading && data.items.length === 0}
+        error={error?.message}
+        onRetry={onRetry}
+        rows={data.items}
+        rowKey={(row) => row.id}
+        onRowClick={(row) =>
+          navigate(`/admin/submissions/${row.id}`, { state: { from: returnTo } })
+        }
+        empty={
+          <EmptyState
+            icon={<FiInbox />}
+            title="No submissions"
+            description={
+              filtered
+                ? "Nothing matches this status. Try another tab."
+                : "Publishers have not submitted anything yet."
+            }
+          />
+        }
+        columns={[
+          {
+            key: "product",
+            header: "Product",
+            render: (item) => (
+              <span className={frame.entity}>
+                <ProductIcon item={item} />
+                <span className={frame.stack}>
+                  <strong>{item.product.name}</strong>
+                  <span className={frame.sub}>{item.product.slug}</span>
+                </span>
+              </span>
+            ),
+          },
+          { key: "version", header: "Version", mono: true, render: (item) => `v${item.requestedVersion}` },
+          {
+            key: "by",
+            header: "Submitted by",
+            render: (item) => {
+              const user = references.users[item.createdById];
               return (
-                <tr key={item.id}>
-                  <td data-label="Product">
-                    <div className={styles.productCell}>
-                      <ProductIcon item={item} />
-                      <span>
-                        <strong>{item.product.name}</strong>
-                        <small>{item.product.slug}</small>
-                      </span>
-                    </div>
-                  </td>
-                  <td data-label="Submission">
-                    <div className={styles.submissionCell}>
-                      <strong>v{item.requestedVersion}</strong>
-                    </div>
-                  </td>
-                  <td data-label="Submitted by">
-                    <div className={styles.personCell}>
-                      <strong>{references.users[item.createdById]?.name ?? "Loading user…"}</strong>
-                      {references.users[item.createdById]?.secondary ? (
-                        <small>{references.users[item.createdById].secondary}</small>
-                      ) : null}
-                    </div>
-                  </td>
-                  <td data-label="Review status"><SubmissionStatusBadge status={item.status} /></td>
-                  <td data-label="Scanner">
-                    <div className={styles.scanCell}>
-                      <ScanStatusBadge status={item.scanStatus} />
-                    </div>
-                  </td>
-                  <td data-label="Findings"><ScanSummary summary={item.scanSummary} compact /></td>
-                  <td data-label="Updated">
-                    <time dateTime={updatedAt} title={updatedAt}>
-                      {formatAdminSubmissionDate(updatedAt)}
-                    </time>
-                  </td>
-                  <td className={styles.openCell}>
-                    <Link
-                      to={`/admin/submissions/${item.id}`}
-                      state={{ from: returnTo }}
-                      aria-label={`Review submission ${item.number} for ${item.product.name}`}
-                    >
-                      <span>View evidence</span><FiArrowUpRight />
-                    </Link>
-                  </td>
-                </tr>
+                <span className={frame.stack}>
+                  <span>{user?.name ?? "…"}</span>
+                  {user?.secondary ? <span className={frame.sub}>{user.secondary}</span> : null}
+                </span>
               );
-            })}
-          </tbody>
-        </table>
-      </div>
-
-      <footer className={styles.pagination}>
-        <p>
-          Page <strong>{data.page}</strong>
-          <span>of {Math.max(data.totalPages, 1)}</span>
-        </p>
-        <div>
-          <button
-            type="button"
-            onClick={() => onPageChange(data.page - 1)}
-            disabled={loading || data.page <= 1}
-            aria-label="Previous page"
-          ><FiChevronLeft /></button>
-          <button
-            type="button"
-            onClick={() => onPageChange(data.page + 1)}
-            disabled={loading || data.page >= data.totalPages}
-            aria-label="Next page"
-          ><FiChevronRight /></button>
+            },
+          },
+          { key: "status", header: "Review", render: (item) => <SubmissionStatusBadge status={item.status} /> },
+          { key: "scan", header: "Scan", render: (item) => <ScanStatusBadge status={item.scanStatus} /> },
+          { key: "findings", header: "Findings", render: (item) => <ScanSummary summary={item.scanSummary} compact /> },
+          {
+            key: "updated",
+            header: "Updated",
+            render: (item) => {
+              const at = item.updatedAt ?? item.createdAt;
+              return (
+                <time dateTime={at} title={at}>
+                  {formatAdminSubmissionDate(at)}
+                </time>
+              );
+            },
+          },
+        ]}
+      />
+      {data.totalPages > 1 ? (
+        <div className={frame.pagination}>
+          <Pagination
+            page={data.page}
+            pageCount={data.totalPages}
+            total={data.totalItems}
+            pageSize={data.limit}
+            onChange={onPageChange}
+          />
         </div>
-      </footer>
-    </section>
+      ) : null}
+    </>
   );
 }

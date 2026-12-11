@@ -1,6 +1,6 @@
 import PermissionRolePage from "@features/admin/pages/permission-role/pages/PermissionRolePage";
 import Violation from "../pages/violations/page/Violation";
-import RevenuePayout from "../pages/revenue-payout/page/RevenuePayout";
+import AdminWithdrawalsPage from "../pages/revenue-payout/AdminWithdrawalsPage";
 import AuditLog from "../pages/audit/page/AuditLog";
 import { Navigate } from "react-router-dom";
 import ReceivedReportsPage from "@/features/reports/ReceivedReportsPage";
@@ -31,7 +31,6 @@ import {
   MdOutlineRocketLaunch,
   MdOutlineVpnKey,
   MdOutlineSettings,
-  MdOutlineInsights,
 } from "react-icons/md";
 
 export default function adminRoutes() {
@@ -109,16 +108,16 @@ export default function adminRoutes() {
       element: <Violation />,
     },
     {
-      label: "Revenue & Products",
-      icon: <MdOutlineInsights />,
+      path: "/admin/withdrawals",
+      element: <AdminWithdrawalsPage />,
+    },
+    {
       path: "/admin/analytics",
       element: <AdminAnalyticsPage />,
     },
     {
-      label: "Revenue & Payout",
       path: "/admin/revenue",
-      icon: <MdOutlineAttachMoney />,
-      element: <RevenuePayout />,
+      element: <Navigate to="/admin/withdrawals" replace />,
     },
     {
       label: "Audit & Security Logs",

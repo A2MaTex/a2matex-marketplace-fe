@@ -3,8 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 
 import styles from "../styles/ForgotPasswordPage.module.css";
 import sharedStyles from "../styles/AuthPage.module.css";
-import Input from "@components/common/Input";
-import Button from "@components/common/Button";
+import { Button, Stepper, TextField as Input } from "@/common/components/ui";
+import AuthPageLayout from "../components/AuthPageLayout";
 import { authApi } from "../api/authApi";
 import { getErrorMessage, splitFieldErrors } from "@lib/errorMessageHandler";
 import { isAccountUsesSocialLoginError } from "../api/socialLoginErrors";
@@ -106,7 +106,7 @@ const OtpInput = ({ value, onChange, disabled }) => {
           onChange={(e) => handleInput(e, i)}
           onKeyDown={(e) => handleKey(e, i)}
           onPaste={handlePaste}
-          aria-label={`OTP digit ${i + 1}`}
+          aria-label={`Digit ${i + 1} of ${OTP_LENGTH}`}
         />
       ))}
     </div>
@@ -175,9 +175,9 @@ const StepEmail = ({ onNext }) => {
       <div className={sharedStyles.avatarWrap}>
         <FiMail size={26} />
       </div>
-      <h1 className={sharedStyles.title}>FORGOT PASSWORD</h1>
+      <h2 className={sharedStyles.title}>Forgot your password?</h2>
       <p className={sharedStyles.subtitle}>
-        Enter your email to receive an OTP code.
+        Enter your account email and we'll send you a 6-digit verification code.
       </p>
 
       {serverError && (
@@ -186,8 +186,7 @@ const StepEmail = ({ onNext }) => {
 
       <form onSubmit={handleSubmit} noValidate className={sharedStyles.form}>
         <Input
-          label="EMAIL"
-          hint="Enter your email"
+          label="Email"
           name="email"
           type="email"
           value={email}
@@ -207,16 +206,15 @@ const StepEmail = ({ onNext }) => {
           size="lg"
           fullWidth
           loading={loading}
-          rightIcon={!loading && <span>→</span>}
         >
-          SEND OTP
+          Send code
         </Button>
       </form>
 
       <p className={sharedStyles.switchText}>
-        Remember password?{" "}
+        Remembered it?{" "}
         <Link to="/login" className={sharedStyles.switchLink}>
-          Login now →
+          Back to sign in
         </Link>
       </p>
     </div>
@@ -275,9 +273,9 @@ const StepOtp = ({ email, onNext, onBack }) => {
       <div className={sharedStyles.avatarWrap}>
         <FiShield size={26} />
       </div>
-      <h1 className={sharedStyles.title}>FORGOT PASSWORD</h1>
+      <h2 className={sharedStyles.title}>Check your email</h2>
       <p className={sharedStyles.subtitle}>
-        Enter the 6-digit OTP sent to{" "}
+        Enter the 6-digit code we sent to{" "}
         <strong className={styles.emailHighlight}>{email}</strong>
       </p>
 
@@ -304,16 +302,15 @@ const StepOtp = ({ email, onNext, onBack }) => {
           size="lg"
           fullWidth
           loading={loading}
-          rightIcon={!loading && <span>→</span>}
         >
-          SUBMIT
+          Continue
         </Button>
       </form>
 
       <p className={sharedStyles.switchText}>
         {seconds > 0 ? (
           <>
-            The resend code will be available after{" "}
+            You can resend the code in{" "}
             <strong className={styles.countdown}>{seconds}s</strong>
           </>
         ) : (
@@ -323,13 +320,13 @@ const StepOtp = ({ email, onNext, onBack }) => {
             disabled={resending}
             type="button"
           >
-            {resending ? "Sending…" : "Resend OTP →"}
+            {resending ? "Sending…" : "Resend code"}
           </button>
         )}
       </p>
 
       <button className={styles.backBtn} onClick={onBack} type="button">
-        <FiArrowLeft size={13} /> Back
+        <FiArrowLeft aria-hidden="true" /> Back
       </button>
     </div>
   );
@@ -404,8 +401,8 @@ const StepNewPassword = ({ email, otp, onBack }) => {
       <div className={sharedStyles.avatarWrap}>
         <RiLockPasswordLine size={26} />
       </div>
-      <h1 className={sharedStyles.title}>RESET PASSWORD</h1>
-      <p className={sharedStyles.subtitle}>Enter your new password below.</p>
+      <h2 className={sharedStyles.title}>Set a new password</h2>
+      <p className={sharedStyles.subtitle}>Choose a password with 6 to 100 characters.</p>
 
       {serverError && (
         <div className={sharedStyles.serverError}>{serverError}</div>
@@ -413,20 +410,18 @@ const StepNewPassword = ({ email, otp, onBack }) => {
 
       <form onSubmit={handleSubmit} noValidate className={sharedStyles.form}>
         <Input
-          label="PASSWORD"
-          hint="Enter your password"
+          label="New password"
           name="newPassword"
           type="password"
           value={form.newPassword}
           onChange={handleChange}
           leftIcon={<FiLock size={15} />}
-          placeholder="Min. 6 characters"
+          placeholder="At least 6 characters"
           error={errors.newPassword}
           autoFocus
         />
         <Input
-          label="RETYPE PASSWORD"
-          hint="Retype your password"
+          label="Confirm new password"
           name="confirmNewPassword"
           type="password"
           value={form.confirmNewPassword}
@@ -442,14 +437,13 @@ const StepNewPassword = ({ email, otp, onBack }) => {
           size="lg"
           fullWidth
           loading={loading}
-          rightIcon={!loading && <span>→</span>}
         >
-          SUBMIT
+          Reset password
         </Button>
       </form>
 
       <button className={styles.backBtn} onClick={onBack} type="button">
-        <FiArrowLeft size={13} /> Back
+        <FiArrowLeft aria-hidden="true" /> Back
       </button>
     </div>
   );
@@ -458,6 +452,8 @@ const StepNewPassword = ({ email, otp, onBack }) => {
 /* ════════════════════════════════════════════════════════════════
    Root page — orchestrates 3 steps
 ════════════════════════════════════════════════════════════════ */
+const STEP_IDS = ["email", "code", "password"];
+
 const ForgotPasswordPage = () => {
   const [step, setStep] = useState(1); // 1 | 2 | 3
   const [email, setEmail] = useState("");
@@ -473,33 +469,30 @@ const ForgotPasswordPage = () => {
   };
 
   return (
-    <div className={sharedStyles.page}>
-      {/* Step indicator */}
-      <div className={styles.stepIndicator}>
-        {[1, 2, 3].map((n) => (
-          <div key={n} className={styles.stepDotWrap}>
-            <div
-              className={`${styles.stepDot} ${step === n ? styles.stepDotActive : step > n ? styles.stepDotDone : ""}`}
-            >
-              {step > n ? "✓" : n}
-            </div>
-            {n < 3 && (
-              <div
-                className={`${styles.stepLine} ${step > n ? styles.stepLineDone : ""}`}
-              />
-            )}
-          </div>
-        ))}
-      </div>
+    <AuthPageLayout
+      headline="Get back into your account"
+      description="Reset your password in three short steps. Accounts that sign in with Google or GitHub don't have a password to reset."
+    >
+      <div className={styles.stack}>
+        <Stepper
+          label="Password reset progress"
+          current={STEP_IDS[step - 1]}
+          steps={[
+            { id: "email", label: "Email" },
+            { id: "code", label: "Verify" },
+            { id: "password", label: "New password" },
+          ]}
+        />
 
-      {step === 1 && <StepEmail onNext={goStep2} />}
-      {step === 2 && (
-        <StepOtp email={email} onNext={goStep3} onBack={() => setStep(1)} />
-      )}
-      {step === 3 && (
-        <StepNewPassword email={email} otp={otp} onBack={() => setStep(2)} />
-      )}
-    </div>
+        {step === 1 && <StepEmail onNext={goStep2} />}
+        {step === 2 && (
+          <StepOtp email={email} onNext={goStep3} onBack={() => setStep(1)} />
+        )}
+        {step === 3 && (
+          <StepNewPassword email={email} otp={otp} onBack={() => setStep(2)} />
+        )}
+      </div>
+    </AuthPageLayout>
   );
 };
 

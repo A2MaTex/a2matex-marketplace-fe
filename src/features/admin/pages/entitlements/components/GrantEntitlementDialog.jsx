@@ -1,4 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
+import {
+  Alert,
+  Button,
+  Dialog,
+  FormField,
+  Input,
+  TextField,
+  Textarea,
+} from "@/common/components/ui";
 import { isCommerceUuid } from "@/features/commerce/model/commerceContract";
 import { adminEntitlementApi } from "../api/adminEntitlementApi";
 import { useAdminEntitlementReferences } from "../hooks/useAdminEntitlementReferences";
@@ -8,8 +17,7 @@ import {
 } from "../model/adminEntitlementRequest";
 import { toAdminEntitlementError } from "../model/adminEntitlementError";
 import { parseAdminEntitlementEnvelope } from "../model/adminEntitlementContract";
-import AdminEntitlementDialog from "./AdminEntitlementDialog";
-import base from "../../user-manage/page/UserManage.module.css";
+import frame from "../../../components/layout/AdminPage.module.css";
 import styles from "../EntitlementManagementPage.module.css";
 
 const initialForm = (defaults) => ({
@@ -20,39 +28,34 @@ const initialForm = (defaults) => ({
   reason: "",
 });
 
-export default function GrantEntitlementDialog({
-  defaults,
-  onClose,
-  onSuccess,
-  onVerify,
-}) {
+const referenceHint = (reference, kind) => {
+  if (!reference) return `Paste the ${kind} ID.`;
+  if (reference.status === "loading") return `Looking up the ${kind}…`;
+  const name = reference.name || `${kind} not found`;
+  return reference.secondary ? `${name} · ${reference.secondary}` : name;
+};
+
+/** Two steps: fill the form, then confirm what will be sent. */
+export default function GrantEntitlementDialog({ defaults, onClose, onSuccess, onVerify }) {
   const [form, setForm] = useState(() => initialForm(defaults));
   const [request, setRequest] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const errorRef = useRef(null);
   const timezone = useMemo(
-    () => Intl.DateTimeFormat().resolvedOptions().timeZone || "Local timezone",
+    () => Intl.DateTimeFormat().resolvedOptions().timeZone || "local time",
     [],
   );
-  const normalizedCustomerId = form.customerId.trim();
-  const normalizedProductId = form.productId.trim();
+  const customerId = form.customerId.trim();
+  const productId = form.productId.trim();
   const references = useAdminEntitlementReferences([
     {
-      customerId: isCommerceUuid(normalizedCustomerId)
-        ? normalizedCustomerId
-        : null,
-      productId: isCommerceUuid(normalizedProductId)
-        ? normalizedProductId
-        : null,
+      customerId: isCommerceUuid(customerId) ? customerId : null,
+      productId: isCommerceUuid(productId) ? productId : null,
     },
   ]);
-  const customerReference = references.customers[normalizedCustomerId];
-  const productReference = references.products[normalizedProductId];
-
-  useEffect(() => {
-    if (error) errorRef.current?.focus();
-  }, [error]);
+  const customerReference = references.customers[customerId];
+  const productReference = references.products[productId];
+  const fieldError = (field) => (error?.field === field ? error.message : undefined);
 
   const update = (field, value) => {
     setForm((current) => ({ ...current, [field]: value }));
@@ -60,7 +63,7 @@ export default function GrantEntitlementDialog({
     setError(null);
   };
 
-  const prepareConfirmation = (event) => {
+  const review = (event) => {
     event.preventDefault();
     try {
       setRequest(buildGrantEntitlementRequest(form));
@@ -79,10 +82,7 @@ export default function GrantEntitlementDialog({
       parseAdminEntitlementEnvelope(response.data);
       onSuccess();
     } catch (caught) {
-      const mapped = toAdminEntitlementError(
-        caught,
-        "Unable to grant this entitlement.",
-      );
+      const mapped = toAdminEntitlementError(caught, "Unable to grant this access.");
       setError(mapped);
       if (mapped.verifyRequired) onVerify();
     } finally {
@@ -91,143 +91,128 @@ export default function GrantEntitlementDialog({
   };
 
   return (
-    <AdminEntitlementDialog
-      title="Grant or reset access"
-      description="Enter authoritative UUIDs. Customer and Product names are resolved before confirmation."
-      busy={busy}
+    <Dialog
+      open
       onClose={onClose}
+      dismissible={!busy}
+      size="lg"
+      title="Grant access"
+      description="Give a customer access to a product without a purchase, or reset the access they have."
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose} disabled={busy}>
+            Cancel
+          </Button>
+          {request ? (
+            <Button onClick={submit} loading={busy}>
+              Confirm and grant
+            </Button>
+          ) : (
+            <Button type="submit" form="grant-entitlement-form">
+              Review
+            </Button>
+          )}
+        </>
+      }
     >
-      <form
-        className={`${base.dialogBody} ${styles.dialogBody}`}
-        onSubmit={prepareConfirmation}
-        noValidate
-      >
-        {error ? (
-          <div
-            ref={errorRef}
-            className={base.formError}
-            role="alert"
-            tabIndex={-1}
-          >
-            {error.message}
-          </div>
-        ) : null}
-
-        <label className={base.field}>
-          <span>Customer UUID</span>
-          <input
+      <form id="grant-entitlement-form" onSubmit={review} noValidate className={frame.stackLg}>
+        <div className={styles.twoCol}>
+          <TextField
+            label="Customer ID"
+            required
             value={form.customerId}
             onChange={(event) => update("customerId", event.target.value)}
             autoComplete="off"
-            aria-invalid={error?.field === "customerId"}
             placeholder="00000000-0000-4000-8000-000000000000"
+            hint={referenceHint(customerReference, "customer")}
+            error={fieldError("customerId")}
+            data-autofocus
           />
-          {customerReference ? (
-            <small className={styles.referenceHint}>
-              {customerReference.status === "loading"
-                ? "Resolving customer…"
-                : customerReference.name || "Customer name unavailable"}
-              {customerReference.secondary ? ` · ${customerReference.secondary}` : ""}
-            </small>
-          ) : null}
-        </label>
-
-        <label className={base.field}>
-          <span>Product UUID</span>
-          <input
+          <TextField
+            label="Product ID"
+            required
             value={form.productId}
             onChange={(event) => update("productId", event.target.value)}
             autoComplete="off"
-            aria-invalid={error?.field === "productId"}
             placeholder="00000000-0000-4000-8000-000000000000"
+            hint={referenceHint(productReference, "product")}
+            error={fieldError("productId")}
           />
-          {productReference ? (
-            <small className={styles.referenceHint}>
-              {productReference.status === "loading"
-                ? "Resolving product…"
-                : productReference.name || "Product name unavailable"}
-              {productReference.secondary ? ` · ${productReference.secondary}` : ""}
-            </small>
-          ) : null}
-        </label>
+        </div>
 
-        <fieldset className={styles.expiryFieldset}>
-          <legend>Expiry</legend>
-          <label className={styles.radioRow}>
+        <fieldset className={styles.choice}>
+          <legend className={frame.sectionTitle}>How long</legend>
+          <label>
             <input
               type="radio"
               name="expiry-mode"
               checked={form.lifetime}
               onChange={() => update("lifetime", true)}
             />
-            <span><strong>Lifetime</strong></span>
+            No expiry
           </label>
-          <label className={styles.radioRow}>
+          <label>
             <input
               type="radio"
               name="expiry-mode"
               checked={!form.lifetime}
               onChange={() => update("lifetime", false)}
             />
-            <span><strong>Finite access</strong></span>
+            Until a date
           </label>
-          {!form.lifetime ? (
-            <label className={base.field}>
-              <span>Local expiry · {timezone}</span>
-              <input
-                type="datetime-local"
-                value={form.expiresAt}
-                onChange={(event) => update("expiresAt", event.target.value)}
-                aria-invalid={error?.field === "expiresAt"}
-              />
-            </label>
-          ) : null}
         </fieldset>
+        {!form.lifetime ? (
+          <FormField label={`Expires (${timezone})`} required error={fieldError("expiresAt")}>
+            <Input
+              type="datetime-local"
+              value={form.expiresAt}
+              onChange={(event) => update("expiresAt", event.target.value)}
+            />
+          </FormField>
+        ) : null}
 
-        <label className={base.dialogField}>
-          <span>Audit reason</span>
-          <textarea
+        <FormField
+          label="Reason"
+          required
+          hint={`${form.reason.length} / ${ADMIN_ENTITLEMENT_REASON_MAX_LENGTH}. Saved in the access history.`}
+          error={fieldError("reason")}
+        >
+          <Textarea
             value={form.reason}
             onChange={(event) => update("reason", event.target.value)}
             maxLength={ADMIN_ENTITLEMENT_REASON_MAX_LENGTH}
-            rows={4}
-            aria-invalid={error?.field === "reason"}
-            placeholder="Why is this access being granted or reset?"
+            rows={3}
+            placeholder="Why is this access being granted?"
           />
-          <small>{form.reason.length} / {ADMIN_ENTITLEMENT_REASON_MAX_LENGTH}</small>
-        </label>
+        </FormField>
 
         {request ? (
-          <div className={styles.dangerNotice} role="note">
-            <strong>This resets access; it does not extend it.</strong>
-            <span>
-              The operation may shorten an active entitlement and will restore a
-              revoked entitlement. The server decides the final period and
-              audit metadata.
-            </span>
-            <dl>
-              <div><dt>Customer</dt><dd>{customerReference?.name ?? request.customerId}</dd></div>
-              <div><dt>Product</dt><dd>{productReference?.name ?? request.productId}</dd></div>
-              <div><dt>Expiry sent</dt><dd>{request.expiresAt ?? "null (Lifetime)"}</dd></div>
+          <Alert tone="warning" title="This replaces their current access">
+            <p className={frame.prose}>
+              If they already have access, its end date is set to the one below, even if that is
+              sooner. Revoked access is restored.
+            </p>
+            <dl className={frame.facts}>
+              <div>
+                <dt>Customer</dt>
+                <dd>{customerReference?.name ?? request.customerId}</dd>
+              </div>
+              <div>
+                <dt>Product</dt>
+                <dd>{productReference?.name ?? request.productId}</dd>
+              </div>
+              <div>
+                <dt>Expires</dt>
+                <dd>{request.expiresAt ? new Date(request.expiresAt).toLocaleString("en-GB") : "Never"}</dd>
+              </div>
             </dl>
-          </div>
+          </Alert>
         ) : null}
 
-        <footer className={base.dialogActions}>
-          <button type="button" className={base.secondaryButton} onClick={onClose} disabled={busy}>
-            Cancel
-          </button>
-          {request ? (
-            <button type="button" className={base.primaryButton} onClick={submit} disabled={busy}>
-              {busy ? "Applying…" : "Confirm reset"}
-            </button>
-          ) : (
-            <button type="submit" className={base.primaryButton}>
-              Review grant
-            </button>
-          )}
-        </footer>
+        {error && !["customerId", "productId", "expiresAt", "reason"].includes(error.field) ? (
+          <Alert tone="danger">{error.message}</Alert>
+        ) : null}
       </form>
-    </AdminEntitlementDialog>
+    </Dialog>
   );
 }

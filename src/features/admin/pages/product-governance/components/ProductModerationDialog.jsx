@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { FiAlertTriangle } from "react-icons/fi";
 import { adminProductApi } from "../api/adminProductApi";
 import {
   ADMIN_PRODUCT_REASON_MAX_LENGTH,
@@ -9,7 +8,8 @@ import {
 } from "../model/adminProductContract";
 import { toAdminProductError } from "../model/adminProductError";
 import GovernanceDialog from "./GovernanceDialog";
-import styles from "../page/AdminProductGovernance.module.css";
+import { Alert, Button, FormField, StatusBadge, Textarea } from "@/common/components/ui";
+import frame from "../../../components/layout/AdminPage.module.css";
 
 export default function ProductModerationDialog({
   product,
@@ -66,10 +66,10 @@ export default function ProductModerationDialog({
         isSuspend && verifiedProduct.statusReason !== request.reason;
       onSuccess(
         retainedPriorReason
-          ? "Product is suspended. The server retained the existing moderation reason."
+          ? "Product suspended. The earlier suspension reason was kept."
           : isSuspend
-            ? "Product suspended successfully."
-            : "Product reactivated successfully.",
+            ? "Product suspended"
+            : "Product reactivated",
       );
     } catch (caught) {
       if (mutationAccepted) {
@@ -91,73 +91,86 @@ export default function ProductModerationDialog({
     }
   };
 
+  const blocked = !currentReleaseLoading && (!releaseReady || !offerReady);
+
   return (
     <GovernanceDialog
-      title={`${isSuspend ? "Suspend" : "Reactivate"} Product`}
+      title={isSuspend ? "Suspend this product?" : "Reactivate this product?"}
       description={
         isSuspend
-          ? "Suspending removes this Product from active marketplace availability. Existing release records are preserved."
-          : "The backend performs the authoritative readiness check. The indicators below explain likely blockers before you submit."
+          ? "Customers can no longer find or buy it. Existing releases and purchases are kept."
+          : "The product goes back on the marketplace if it has a ready release and a subscription offer."
       }
       busy={busy}
       onClose={onClose}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose} disabled={busy}>
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            form="product-moderation-form"
+            variant={isSuspend ? "danger" : "primary"}
+            loading={busy}
+            disabled={currentReleaseLoading || verificationPending}
+            data-autofocus={!isSuspend ? true : undefined}
+          >
+            {isSuspend ? "Suspend product" : "Reactivate product"}
+          </Button>
+        </>
+      }
     >
-      <form onSubmit={submit} className={styles.dialogForm} noValidate>
-        {!isSuspend ? (
-          <div className={styles.readiness}>
-            <div className={releaseReady ? styles.ready : styles.notReady}>
-              <span>Current release</span>
-              <strong>
-                {currentReleaseLoading
-                  ? "Checking…"
-                  : releaseReady
-                    ? "Ready"
-                    : "Missing or not selectable"}
-              </strong>
-            </div>
-            <div className={offerReady ? styles.ready : styles.notReady}>
-              <span>Subscription offer</span>
-              <strong>{offerReady ? "Eligible" : "Missing"}</strong>
-            </div>
-            {(!releaseReady || !offerReady) && !currentReleaseLoading ? (
-              <div className={styles.warning} role="note">
-                <FiAlertTriangle aria-hidden="true" />
-                Reactivation may be rejected until the Product has a packaged current
-                release and an eligible subscription offer.
-              </div>
-            ) : null}
-          </div>
-        ) : (
-          <label className={styles.field}>
-            <span>Suspension reason</span>
-            <textarea
+      <form id="product-moderation-form" onSubmit={submit} noValidate className={frame.stackLg}>
+        {isSuspend ? (
+          <FormField
+            label="Reason"
+            required
+            hint={`${reason.length} / ${ADMIN_PRODUCT_REASON_MAX_LENGTH}. Shown to the publisher.`}
+            error={error?.field === "reason" ? error.message : undefined}
+          >
+            <Textarea
               data-autofocus
-              rows={5}
+              rows={4}
               value={reason}
               maxLength={ADMIN_PRODUCT_REASON_MAX_LENGTH}
-              aria-invalid={error?.field === "reason"}
               onChange={(event) => {
                 setReason(event.target.value);
                 setError(null);
               }}
             />
-            <small>{reason.length}/{ADMIN_PRODUCT_REASON_MAX_LENGTH}</small>
-          </label>
+          </FormField>
+        ) : (
+          <>
+            <dl className={frame.facts}>
+              <div>
+                <dt>Current release</dt>
+                <dd>
+                  <StatusBadge
+                    status={currentReleaseLoading ? "PENDING" : releaseReady ? "READY" : "FAILED"}
+                    label={currentReleaseLoading ? "Checking…" : releaseReady ? "Ready" : "Missing"}
+                  />
+                </dd>
+              </div>
+              <div>
+                <dt>Subscription offer</dt>
+                <dd>
+                  <StatusBadge
+                    status={offerReady ? "READY" : "FAILED"}
+                    label={offerReady ? "Ready" : "Missing"}
+                  />
+                </dd>
+              </div>
+            </dl>
+            {blocked ? (
+              <Alert tone="warning">
+                Reactivation will probably be refused until the product has a packaged current
+                release and a subscription offer.
+              </Alert>
+            ) : null}
+          </>
         )}
-        {error ? <div className={styles.formError} role="alert">{error.message}</div> : null}
-        <footer className={styles.dialogActions}>
-          <button type="button" className={styles.secondaryButton} onClick={onClose} disabled={busy}>
-            Cancel
-          </button>
-          <button
-            data-autofocus={!isSuspend ? "true" : undefined}
-            type="submit"
-            className={isSuspend ? styles.dangerButton : styles.primaryButton}
-            disabled={busy || currentReleaseLoading || verificationPending}
-          >
-            {busy ? "Saving…" : isSuspend ? "Suspend Product" : "Reactivate Product"}
-          </button>
-        </footer>
+        {error && error.field !== "reason" ? <Alert tone="danger">{error.message}</Alert> : null}
       </form>
     </GovernanceDialog>
   );

@@ -1,3 +1,4 @@
+import { StatusBadge } from "@/common/components/ui";
 import { useEffect, useState } from "react";
 import {
   FiAlertTriangle,
@@ -194,7 +195,7 @@ const ProductEditor = ({
               <div className={styles.summaryBody}>
                 <div className={styles.titleLine}>
                   <h1>{creating ? editor.form.name || project?.name || "Create product" : product?.name || product?.slug || "Untitled product"}</h1>
-                  {!creating ? <span className={`${styles.status} ${styles[`status${product.status}`]}`}>{product.status}</span> : <span className={styles.status}>NEW</span>}
+                  {!creating ? <StatusBadge status={product.status} /> : <StatusBadge status="DRAFT" label="New" />}
                 </div>
                 <div className={styles.summaryMeta}>
                   <button type="button" className={styles.iconButton} onClick={focusIconControl} disabled={!editable || submitting}>

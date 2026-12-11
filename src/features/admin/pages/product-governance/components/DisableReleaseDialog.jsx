@@ -9,7 +9,8 @@ import {
 } from "../model/adminProductContract";
 import { toAdminProductError } from "../model/adminProductError";
 import GovernanceDialog from "./GovernanceDialog";
-import styles from "../page/AdminProductGovernance.module.css";
+import { Alert, Button, FormField, Select, Textarea } from "@/common/components/ui";
+import frame from "../../../components/layout/AdminPage.module.css";
 
 export default function DisableReleaseDialog({
   product,
@@ -132,75 +133,81 @@ export default function DisableReleaseDialog({
     }
   };
 
+  const noReplacement = replacementRequired && !loadingCandidates && candidates.length === 0;
+
   return (
     <GovernanceDialog
-      title="Disable release"
+      title={`Disable v${release.version}?`}
       description={
         replacementRequired
-          ? "This is the current release of an active Product. Select a published replacement so customers are never left without a current release."
+          ? "This is the live release of an active product, so pick another published release to replace it. A disabled release can't be turned back on."
           : release.isCurrent
-            ? "Disabling the current release will clear the pointer because this Product is not active."
-            : "Disabled releases cannot be re-enabled. Their audit metadata remains visible."
+            ? "The product will have no current release, since it isn't active. A disabled release can't be turned back on."
+            : "Customers can no longer download it. A disabled release can't be turned back on."
       }
       busy={busy}
       onClose={onClose}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose} disabled={busy}>
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            form="disable-release-form"
+            variant="danger"
+            loading={busy}
+            disabled={verificationPending || loadingCandidates || noReplacement}
+          >
+            Disable release
+          </Button>
+        </>
+      }
     >
-      <form onSubmit={submit} className={styles.dialogForm} noValidate>
+      <form id="disable-release-form" onSubmit={submit} noValidate className={frame.stackLg}>
         {replacementRequired ? (
-          <label className={styles.field}>
-            <span>Replacement release</span>
-            <select
+          <FormField
+            label="Replace with"
+            required
+            hint={noReplacement ? "There is no other packaged release, so this one can't be disabled while the product is active." : undefined}
+            error={error?.field === "replacementReleaseId" ? error.message : undefined}
+          >
+            <Select
               data-autofocus
               value={replacementReleaseId}
               disabled={loadingCandidates || busy}
-              aria-invalid={error?.field === "replacementReleaseId"}
+              placeholder={loadingCandidates ? "Loading releases…" : "Choose a published release"}
+              options={candidates.map((candidate) => ({
+                value: candidate.id,
+                label: `v${candidate.version}${candidate.isCurrent ? " (current)" : ""}`,
+              }))}
               onChange={(event) => {
                 setReplacementReleaseId(event.target.value);
                 setError(null);
               }}
-            >
-              <option value="">
-                {loadingCandidates ? "Loading releases…" : "Select a published release"}
-              </option>
-              {candidates.map((candidate) => (
-                <option key={candidate.id} value={candidate.id}>
-                  {candidate.version}{candidate.isCurrent ? " (current)" : ""}
-                </option>
-              ))}
-            </select>
-            {!loadingCandidates && candidates.length === 0 ? (
-              <small>No replacement is available. This release cannot be disabled while the Product is active.</small>
-            ) : null}
-          </label>
+            />
+          </FormField>
         ) : null}
-        <label className={styles.field}>
-          <span>Disable reason</span>
-          <textarea
-            data-autofocus={!replacementRequired ? "true" : undefined}
-            rows={5}
+        <FormField
+          label="Reason"
+          required
+          hint={`${reason.length} / ${ADMIN_RELEASE_REASON_MAX_LENGTH}`}
+          error={error?.field === "reason" ? error.message : undefined}
+        >
+          <Textarea
+            data-autofocus={!replacementRequired ? true : undefined}
+            rows={4}
             value={reason}
             maxLength={ADMIN_RELEASE_REASON_MAX_LENGTH}
-            aria-invalid={error?.field === "reason"}
             onChange={(event) => {
               setReason(event.target.value);
               setError(null);
             }}
           />
-          <small>{reason.length}/{ADMIN_RELEASE_REASON_MAX_LENGTH}</small>
-        </label>
-        {error ? <div className={styles.formError} role="alert">{error.message}</div> : null}
-        <footer className={styles.dialogActions}>
-          <button type="button" className={styles.secondaryButton} onClick={onClose} disabled={busy}>
-            Cancel
-          </button>
-          <button
-            type="submit"
-            className={styles.dangerButton}
-            disabled={busy || verificationPending || loadingCandidates || (replacementRequired && candidates.length === 0)}
-          >
-            {busy ? "Disabling…" : "Disable release"}
-          </button>
-        </footer>
+        </FormField>
+        {error && !["reason", "replacementReleaseId"].includes(error.field) ? (
+          <Alert tone="danger">{error.message}</Alert>
+        ) : null}
       </form>
     </GovernanceDialog>
   );

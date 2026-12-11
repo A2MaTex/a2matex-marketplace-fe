@@ -1,69 +1,70 @@
-import { useEffect, useState } from "react";
-import Input from "@components/common/Input";
-import Button from "@components/common/Button";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  FiCalendar,
+  FiGithub,
+  FiGlobe,
+  FiInstagram,
+  FiLinkedin,
+  FiLock,
+  FiLogOut,
+  FiMail,
+  FiMapPin,
+  FiPhone,
+  FiTrash2,
+  FiTwitter,
+  FiUpload,
+  FiUser,
+} from "react-icons/fi";
+import { BsRocketTakeoff } from "react-icons/bs";
+import {
+  Button,
+  Card,
+  FormField,
+  Skeleton,
+  Textarea,
+  TextField,
+  useToast,
+} from "@/common/components/ui";
+import { Avatar } from "@/common/components/common/Avatar";
+import { userApi } from "@/common/api/user/userApi";
+import { staticApi } from "@/common/api/static/staticApi";
+import { cacheImage } from "@/lib/cache";
+import { useAuthStore } from "@/features/auth/store/authStore";
+import { authApi } from "@/features/auth/api/authApi";
+import { getApiErrorMessage, getErrorMessage } from "@lib/errorMessageHandler";
+import ROLE from "@/constants/roles";
+import GENDER from "@/constants/gender";
 import { profileApi } from "../api/profileApi";
 import AvatarUpload from "../components/AvatarUpload";
 import ActivatePublisherModal from "../components/ActivatePublisherModal";
-import TopUpModal from "../components/top-up/TopUpModal";
+import AccountLayout from "../components/account/AccountLayout";
 import styles from "./ProfilePage.module.css";
-
-import {
-  BsPersonBadge,
-  BsShieldLock,
-  BsCheckCircleFill,
-  BsGlobe2,
-  BsGithub,
-  BsTwitterX,
-  BsLinkedin,
-  BsInstagram,
-  BsTrash3,
-  BsRocketTakeoff,
-} from "react-icons/bs";
-import {
-  FiPhone,
-  FiCalendar,
-  FiMapPin,
-  FiUser,
-  FiMail,
-  FiAlignLeft,
-  FiRefreshCw,
-  FiSave,
-  FiLock,
-  FiLogOut,
-  FiUpload,
-} from "react-icons/fi";
-import { MdOutlineAccountBalanceWallet } from "react-icons/md";
-import { userApi } from "@/common/api/user/userApi";
-import { staticApi } from "@/common/api/static/staticApi";
-import { Avatar } from "../../../common/components/common/Avatar";
-import { cacheImage } from "@/lib/cache";
-import { useAuthStore } from "@/features/auth/store/authStore";
-import ROLE from "@/constants/roles";
-import GENDER from "@/constants/gender";
-import { authApi } from "@/features/auth/api/authApi";
-import { getApiErrorMessage, getErrorMessage } from "@lib/errorMessageHandler";
-import { useNavigate } from "react-router-dom";
-import { formatBalance, spendableBalance } from "@/features/commerce/model/money";
 // DEF-035
 
 const SOCIAL_FIELDS = [
-  {
-    key: "website",
-    label: "PERSONAL WEBSITE / PORTFOLIO",
-    icon: <BsGlobe2 size={13} />,
-  },
-  {
-    key: "github",
-    label: "GITHUB DEVELOPER REPO",
-    icon: <BsGithub size={13} />,
-  },
-  { key: "twitter", label: "TWITTER / X FEED", icon: <BsTwitterX size={13} /> },
-  {
-    key: "linkedin",
-    label: "LINKEDIN NETWORK",
-    icon: <BsLinkedin size={13} />,
-  },
-  { key: "instagram", label: "INSTAGRAM", icon: <BsInstagram size={13} /> },
+  { key: "website", label: "Website", icon: <FiGlobe /> },
+  { key: "github", label: "GitHub", icon: <FiGithub /> },
+  { key: "twitter", label: "X / Twitter", icon: <FiTwitter /> },
+  { key: "linkedin", label: "LinkedIn", icon: <FiLinkedin /> },
+  { key: "instagram", label: "Instagram", icon: <FiInstagram /> },
+];
+
+/** Profile fields that the save bar tracks. */
+const EDITABLE_KEYS = [
+  "fullName",
+  "email",
+  "phone",
+  "birthday",
+  "gender",
+  "address",
+  "bio",
+  "website",
+  "github",
+  "twitter",
+  "linkedin",
+  "instagram",
+  "avatarStaticId",
 ];
 
 const EMPTY_PROFILE = {
@@ -92,6 +93,12 @@ const EMPTY_PW = {
   confirmNewPassword: "",
 };
 
+const toDateInput = (value) => {
+  if (!value) return "";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0, 10);
+};
+
 /* ── component ───────────────────────────────────────────────── */
 const ProfilePage = () => {
   const initProfile = { ...EMPTY_PROFILE, ...useAuthStore((s) => s.user) };
@@ -101,10 +108,8 @@ const ProfilePage = () => {
   const [form, setForm] = useState(initProfile);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [toast, setToast] = useState(null); // { msg, type }
   const [showAvatarModal, setShowAvatarModal] = useState(false);
   const [showPublisherModal, setShowPublisherModal] = useState(false);
-  const [showTopUpModal, setShowTopUpModal] = useState(false);
   const [avatarPreview, setAvatarPreview] = useState(null); // local data-URL before save
 
   const [pwForm, setPwForm] = useState(EMPTY_PW);
@@ -113,10 +118,9 @@ const ProfilePage = () => {
 
   const navigate = useNavigate();
 
-  const showToast = (msg, type = "success") => {
-    setToast({ msg, type });
-    setTimeout(() => setToast(null), 3500);
-  };
+  const toast = useToast();
+  const showToast = (msg, type = "success") =>
+    type === "error" ? toast.error(msg) : toast.success(msg);
 
   /* field change */
   const handleChange = (e) => {
@@ -278,11 +282,12 @@ const ProfilePage = () => {
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     try {
-      authApi.logout();
+      await authApi.logout();
     } catch (error) {
       console.error(error);
+      useAuthStore.getState().logout();
     } finally {
       navigate("/");
     }
@@ -298,407 +303,277 @@ const ProfilePage = () => {
         setForm(merged);
         setAvatar(imgBlob ?? null);
       } catch {
-        showToast("Unable to load account information.", "error");
+        toast.error("Unable to load account information.");
       } finally {
         setLoading(false);
       }
     };
     loadProfile();
-  },[])
+  }, [toast]);
+
+  const dirty = useMemo(
+    () =>
+      EDITABLE_KEYS.some((key) => (form[key] ?? "") !== (profile[key] ?? "")) ||
+      Boolean(avatarPreview),
+    [form, profile, avatarPreview],
+  );
+  const isPublisher = profile.roles.some((role) => role.name === ROLE.PUBLISHER);
 
   if (loading) {
     return (
-      <div className={styles.loadingWrap}>
-        <FiRefreshCw className={styles.spinIcon} size={28} />
-        <span>Loading profile…</span>
-      </div>
+      <AccountLayout>
+        <div className={styles.grid} aria-busy="true" aria-label="Loading profile">
+          <Skeleton height={520} radius={16} />
+          <Skeleton height={360} radius={16} />
+        </div>
+      </AccountLayout>
     );
   }
 
   return (
-    <>
-      <div className={styles.page}>
-        {/* ── Toast ── */}
-        {toast && (
-          <div className={`${styles.toast} ${styles[`toast_${toast.type}`]}`}>
-            {toast.type === "success" ? (
-              <BsCheckCircleFill size={14} />
-            ) : (
-              <FiLock size={14} />
-            )}
-            {toast.msg}
+    <AccountLayout avatarOverride={avatarPreview}>
+      {!isPublisher && (
+        <Card className={styles.publisherCta}>
+          <span className={styles.ctaIcon} aria-hidden="true">
+            <BsRocketTakeoff />
+          </span>
+          <div className={styles.ctaText}>
+            <h2>Become a publisher</h2>
+            <p>
+              Build workflows in Studio, sell them on the Marketplace and earn Coin from
+              every sale. You'll need to accept the Publisher Terms.
+            </p>
           </div>
-        )}
+          <Button variant="secondary" onClick={() => setShowPublisherModal(true)}>
+            Activate publisher account
+          </Button>
+        </Card>
+      )}
 
-        <div className={styles.inner}>
-          {/* ══ Top banner ══════════════════════════════════════ */}
-          <div className={styles.banner}>
-            {/* Avatar */}
-            <div className={styles.avatarWrap}>
-              <div className={styles.avatar}>
-                {avatarPreview ? (
-                  <img
-                    src={avatarPreview}
-                    alt="avatar"
-                    className={styles.avatarImg}
-                  />
-                ) : form.avatarStaticId ? (
-                  <Avatar blob={avatar} />
-                ) : (
-                  <FiUser size={36} color="#4b5268" />
-                )}
-              </div>
-              <span className={styles.avatarOnline} />
-            </div>
-
-            {/* Info */}
-            <div className={styles.bannerInfo}>
-              <div className={styles.bannerNameRow}>
-                <h1 className={styles.bannerName}>{profile.fullName || "—"}</h1>
-                {profile.roles.map((e) => (
-                  <span className={styles.roleBadge}>{e.name}</span>
-                ))}
-              </div>
-              <p className={styles.bannerBio}>{profile.bio || "No bio set."}</p>
-              <div className={styles.bannerMeta}>
-                <span>
-                  <FiCalendar size={12} /> Member since {joinedDate}
-                </span>
-                <button
-                  className={styles.metaBtn}
-                  onClick={() => setShowAvatarModal(true)}
-                >
-                  <FiUpload size={12} /> Upload New Avatar
-                </button>
-                <button
-                  className={styles.metaBtnDanger}
-                  onClick={handleDeleteAvatar}
-                  disabled={!form.avatarStaticId && !avatarPreview}
-                >
-                  <BsTrash3 size={12} /> Delete
-                </button>
-              </div>
-            </div>
-
-            {/* Balance */}
-            <div className={styles.balanceCard}>
-              <div className={styles.balanceLabel}>
-                ACCOUNT BALANCE
-                <MdOutlineAccountBalanceWallet color="#59e4f2" size={18} />
-              </div>
-              {/* Con số lớn là TỔNG tiêu được. Hai dòng dưới tách rõ phần nào rút ra
-                  được: ví mua hàng là tiền nạp vào, không rút ra tiền mặt được. */}
-              <div className={styles.balanceAmount}>
-                {formatBalance(spendableBalance(profile))}
-                <span className={styles.balanceCurrency}>VND</span>
-              </div>
-              <p className={styles.walletBreakdown}>
-                <span>
-                  Top-ups
-                  <em>not withdrawable</em>
-                </span>
-                <strong>{formatBalance(profile.balance ?? 0)}</strong>
-              </p>
-              <p className={styles.walletBreakdown}>
-                <span>
-                  Sales earnings
-                  <em>withdrawable</em>
-                </span>
-                <strong>{formatBalance(profile.earningBalance ?? 0)}</strong>
-              </p>
-              <button
-                className={styles.topUpBtn}
-                onClick={() => setShowTopUpModal(true)}
-              >
-                ⊕ Top Up / Add Funds
-              </button>
-            </div>
-          </div>
-
-          {/* ══ Publisher CTA ════════════════════════════════════ */}
-          {!profile.roles.some((e) => e.name === ROLE.PUBLISHER) && (
-            <div className={styles.publisherBanner}>
-              <div className={styles.publisherIcon}>
-                <BsRocketTakeoff size={20} />
-              </div>
-              <div className={styles.publisherText}>
-                <h3>Become an A2MaTeX Verified Publisher</h3>
-                <p>
-                  Publish proprietary automation tools (.exe), obfuscate
-                  binaries with hardware-bound DRM Enclave, and earn an 85%
-                  creator payout revenue share with real-time telemetry.
-                </p>
-              </div>
-              <Button
-                leftIcon={<BsRocketTakeoff size={14} />}
-                className={styles.publisherBtn}
-                onClick={() => setShowPublisherModal(true)}
-              >
-                Activate Publisher Role
-              </Button>
-            </div>
-          )}
-
-          {/* ══ Main grid ════════════════════════════════════════ */}
-          <div className={styles.mainGrid}>
-            {/* ── Left col ─────────────────────────────────────── */}
-            <div className={styles.leftCol}>
-              <div className={styles.card}>
-                <h2 className={styles.cardTitle}>
-                  <BsPersonBadge size={16} /> Personal &amp; Contact Credentials
-                </h2>
-
-                {/* Row: fullName + email */}
-                <div className={styles.formRow}>
-                  <Input
-                    label="FULL NAME"
-                    hint="REQUIRED"
-                    name="fullName"
-                    value={form.fullName || ""}
-                    onChange={handleChange}
-                    leftIcon={<FiUser size={14} />}
-                    placeholder="Your full name"
-                  />
-                  <Input
-                    label="PRIMARY EMAIL"
-                    hint={
-                      <span className={styles.verifiedHint}>
-                        <BsCheckCircleFill size={11} /> VERIFIED
-                      </span>
-                    }
-                    name="email"
-                    type="email"
-                    value={form.email || ""}
-                    onChange={handleChange}
-                    leftIcon={<FiMail size={14} />}
-                    placeholder="your@email.com"
-                  />
-                </div>
-
-                {/* Row: phone + birthday */}
-                <div className={styles.formRow}>
-                  <Input
-                    label="PHONE NUMBER"
-                    name="phone"
-                    value={form.phone || ""}
-                    onChange={handleChange}
-                    leftIcon={<FiPhone size={14} />}
-                    placeholder="+84 000 000 000"
-                  />
-                  <Input
-                    label="DATE OF BIRTH"
-                    hint="MM-DD-YYYY"
-                    name="birthday"
-                    type="date"
-                    value={
-                      form.birthday
-                        ? new Date(form.birthday).toISOString().slice(0, 10)
-                        : ""
-                    }
-                    onChange={handleChange}
-                    leftIcon={<FiCalendar size={14} />}
-                  />
-                </div>
-
-                {/* Gender */}
-                <div className={styles.formGroup}>
-                  <label className={styles.fieldLabel}>GENDER IDENTITY</label>
-                  <div className={styles.genderRow}>
-                    {Object.values(GENDER).map((g) => (
-                      <label key={g} className={styles.radioLabel}>
-                        <span
-                          className={`${styles.radioCircle} ${form.gender === g ? styles.radioActive : ""}`}
-                          onClick={() => handleGender(g)}
-                          role="radio"
-                          aria-checked={form.gender === g}
-                          tabIndex={0}
-                          onKeyDown={(e) =>
-                            e.key === "Enter" && handleGender(g)
-                          }
-                        />
-                        {g}
-                      </label>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Address */}
-                <div className={styles.formGroup}>
-                  <Input
-                    label="REGISTERED ADDRESS / PHYSICAL STATION"
-                    name="address"
-                    value={form.address || ""}
-                    onChange={handleChange}
-                    leftIcon={<FiMapPin size={14} />}
-                    placeholder="Street, District, City, Country"
-                  />
-                </div>
-
-                {/* Bio */}
-                <div className={styles.formGroup}>
-                  <div className={styles.bioLabelRow}>
-                    <label className={styles.fieldLabel}>
-                      <FiAlignLeft size={12} /> SYSTEM OPERATOR BIO
-                    </label>
-                    <span className={styles.bioCount}>{bioLen} / 500</span>
-                  </div>
-                  <textarea
-                    name="bio"
-                    className={styles.textarea}
-                    value={form.bio || ""}
-                    onChange={handleChange}
-                    maxLength={500}
-                    rows={4}
-                    placeholder="Short bio about yourself…"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* ── Right col ────────────────────────────────────── */}
-            <div className={styles.rightCol}>
-              {/* Socials */}
-              <div className={styles.card}>
-                <h2 className={styles.cardTitle}>
-                  <BsGlobe2 size={15} /> External Relays &amp; Socials
-                  <span className={styles.connectedBadge}>
-                    {SOCIAL_FIELDS.filter((f) => form[f.key]).length} CONNECTED
-                  </span>
-                </h2>
-                <div className={styles.socialsGrid}>
-                  {SOCIAL_FIELDS.map(({ key, label, icon }) => (
-                    <div key={key} className={styles.socialRow}>
-                      <span className={styles.socialLabel}>
-                        {icon} {label}
-                      </span>
+      <div className={styles.grid}>
+        <div className={styles.mainCol}>
+          <Card title="Personal information" description={`Member since ${joinedDate}`}>
+            <div className={styles.formGrid}>
+              <TextField
+                label="Full name"
+                name="fullName"
+                required
+                value={form.fullName || ""}
+                onChange={handleChange}
+                leftIcon={<FiUser />}
+                placeholder="Your full name"
+                autoComplete="name"
+              />
+              <TextField
+                label="Email"
+                name="email"
+                type="email"
+                value={form.email || ""}
+                onChange={handleChange}
+                leftIcon={<FiMail />}
+                placeholder="you@example.com"
+                autoComplete="email"
+              />
+              <TextField
+                label="Phone number"
+                name="phone"
+                type="tel"
+                value={form.phone || ""}
+                onChange={handleChange}
+                leftIcon={<FiPhone />}
+                placeholder="+84 912 345 678"
+                autoComplete="tel"
+              />
+              <TextField
+                label="Date of birth"
+                name="birthday"
+                type="date"
+                value={toDateInput(form.birthday)}
+                onChange={handleChange}
+                leftIcon={<FiCalendar />}
+              />
+              <fieldset className={`${styles.gender} ${styles.span2}`}>
+                <legend>Gender</legend>
+                <div className={styles.genderOptions}>
+                  {Object.values(GENDER).map((g) => (
+                    <label key={g} className={styles.radio}>
                       <input
-                        type="url"
-                        name={key}
-                        value={form[key] || ""}
-                        onChange={handleChange}
-                        className={styles.socialInput}
-                        placeholder="https://"
+                        type="radio"
+                        name="gender"
+                        value={g}
+                        checked={form.gender === g}
+                        onChange={() => handleGender(g)}
                       />
-                    </div>
+                      {g}
+                    </label>
                   ))}
                 </div>
-              </div>
-
-              {/* Security */}
-              <div className={styles.card}>
-                <h2 className={styles.cardTitle}>
-                  <BsShieldLock size={15} /> Security &amp; Passkeys
-                  <span className={styles.twoFaBadge}>● 2FA: ACTIVE</span>
-                </h2>
-
-                <form onSubmit={handlePwSubmit} className={styles.pwForm}>
-                  <Input
-                    label="Current Password"
-                    name="currentPassword"
-                    type="password"
-                    value={pwForm.currentPassword}
-                    onChange={handlePwChange}
-                    error={pwErrors.currentPassword}
-                    leftIcon={<FiLock size={14} />}
-                    placeholder="Enter current password"
-                  />
-                  <Input
-                    label="New Password"
-                    name="newPassword"
-                    type="password"
-                    value={pwForm.newPassword}
-                    onChange={handlePwChange}
-                    error={pwErrors.newPassword}
-                    leftIcon={<FiLock size={14} />}
-                    placeholder="Min. 6 characters"
-                  />
-                  <Input
-                    label="Confirm New Password"
-                    name="confirmNewPassword"
-                    type="password"
-                    value={pwForm.confirmNewPassword}
-                    onChange={handlePwChange}
-                    error={pwErrors.confirmNewPassword}
-                    leftIcon={<FiLock size={14} />}
-                    placeholder="Repeat new password"
-                  />
-                  <Button
-                    type="submit"
-                    variant="secondary"
-                    className={styles.passwordButton}
-                    fullWidth
-                    loading={pwSaving}
-                    leftIcon={<FiLock size={14} />}
-                  >
-                    Change Password
-                  </Button>
-                </form>
-              </div>
+              </fieldset>
+              <TextField
+                className={styles.span2}
+                label="Address"
+                name="address"
+                value={form.address || ""}
+                onChange={handleChange}
+                leftIcon={<FiMapPin />}
+                placeholder="Street, district, city, country"
+                autoComplete="street-address"
+              />
+              <FormField
+                className={styles.span2}
+                label="Bio"
+                hint={`${bioLen} / 500 characters · shown on your public publisher page`}
+              >
+                <Textarea
+                  name="bio"
+                  value={form.bio || ""}
+                  onChange={handleChange}
+                  maxLength={500}
+                  rows={4}
+                  placeholder="A short introduction about yourself"
+                />
+              </FormField>
             </div>
-          </div>
+          </Card>
 
-          {/* ══ Footer action bar ════════════════════════════════ */}
-          <div className={styles.actionBar}>
-            <span onClick={handleLogout} className={styles.syncNote}>
-              <FiLogOut size={18} />
-              Logout
-            </span>
-            <div className={styles.actionBtns}>
-              <Button
-                variant="ghost"
-                onClick={handleDiscard}
-                leftIcon={<FiRefreshCw size={14} />}
-              >
-                Discard Changes
+          <Card
+            title="Links"
+            description={`${SOCIAL_FIELDS.filter((f) => form[f.key]).length} of ${SOCIAL_FIELDS.length} added`}
+          >
+            <div className={styles.formGrid}>
+              {SOCIAL_FIELDS.map(({ key, label, icon }) => (
+                <TextField
+                  key={key}
+                  label={label}
+                  name={key}
+                  type="url"
+                  value={form[key] || ""}
+                  onChange={handleChange}
+                  leftIcon={icon}
+                  placeholder="https://"
+                />
+              ))}
+            </div>
+          </Card>
+
+          <div className={`${styles.saveBar} ${dirty ? styles.saveBarDirty : ""}`}>
+            <p className={styles.saveText} role="status">
+              {dirty ? "You have unsaved changes." : "All changes saved."}
+            </p>
+            <div className={styles.saveActions}>
+              <Button variant="ghost" onClick={handleDiscard} disabled={!dirty || saving}>
+                Discard
               </Button>
-              <Button
-                variant="primary"
-                className={styles.saveButton}
-                onClick={handleSave}
-                loading={saving}
-                leftIcon={<FiSave size={14} />}
-              >
-                Save &amp; Update Profile
+              <Button onClick={handleSave} loading={saving} disabled={!dirty}>
+                Save changes
               </Button>
             </div>
           </div>
         </div>
+
+        <div className={styles.sideCol}>
+          <Card title="Profile photo">
+            <div className={styles.photo}>
+              <span className={styles.photoPreview}>
+                {avatarPreview ? (
+                  <img src={avatarPreview} alt="New profile photo preview" />
+                ) : form.avatarStaticId && avatar ? (
+                  <Avatar blob={avatar} />
+                ) : (
+                  <FiUser aria-hidden="true" />
+                )}
+              </span>
+              <div className={styles.photoActions}>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  leftIcon={<FiUpload />}
+                  onClick={() => setShowAvatarModal(true)}
+                >
+                  Upload photo
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  leftIcon={<FiTrash2 />}
+                  onClick={handleDeleteAvatar}
+                  disabled={!form.avatarStaticId && !avatarPreview}
+                >
+                  Remove
+                </Button>
+              </div>
+              <p className={styles.photoHint}>PNG, JPG or WEBP, up to 5 MB. Save to apply.</p>
+            </div>
+          </Card>
+
+          <Card title="Password">
+            <form onSubmit={handlePwSubmit} className={styles.pwForm} noValidate>
+              <TextField
+                label="Current password"
+                name="currentPassword"
+                type="password"
+                value={pwForm.currentPassword}
+                onChange={handlePwChange}
+                error={pwErrors.currentPassword}
+                leftIcon={<FiLock />}
+                autoComplete="current-password"
+              />
+              <TextField
+                label="New password"
+                name="newPassword"
+                type="password"
+                value={pwForm.newPassword}
+                onChange={handlePwChange}
+                error={pwErrors.newPassword}
+                leftIcon={<FiLock />}
+                hint="6 to 100 characters."
+                autoComplete="new-password"
+              />
+              <TextField
+                label="Confirm new password"
+                name="confirmNewPassword"
+                type="password"
+                value={pwForm.confirmNewPassword}
+                onChange={handlePwChange}
+                error={pwErrors.confirmNewPassword}
+                leftIcon={<FiLock />}
+                autoComplete="new-password"
+              />
+              <Button type="submit" variant="secondary" fullWidth loading={pwSaving}>
+                Change password
+              </Button>
+            </form>
+          </Card>
+
+          <Button variant="ghost" leftIcon={<FiLogOut />} onClick={handleLogout} className={styles.signOut}>
+            Sign out
+          </Button>
+        </div>
       </div>
+
       {showAvatarModal && (
-        <AvatarUpload
-          onDone={handleAvatarDone}
-          onClose={() => setShowAvatarModal(false)}
-        />
+        <AvatarUpload onDone={handleAvatarDone} onClose={() => setShowAvatarModal(false)} />
       )}
       {showPublisherModal && (
         <ActivatePublisherModal
           onSuccess={() => {
             setShowPublisherModal(false);
-            showToast("Publisher role activated successfully!");
+            showToast("Your publisher account is active.");
             // DEF-016
             setProfile((prev) => ({
               ...prev,
               roles: [...(prev.roles || []), { name: ROLE.PUBLISHER }],
             }));
+            const store = useAuthStore.getState();
+            store.setUser({
+              ...store.user,
+              roles: [...(store.user?.roles || []), { name: ROLE.PUBLISHER }],
+            });
           }}
           onClose={() => setShowPublisherModal(false)}
         />
       )}
-      {showTopUpModal && (
-        <TopUpModal
-          balance={profile.balance ?? 0}
-          displayBalance={spendableBalance(profile)}
-          onClose={() => setShowTopUpModal(false)}
-          onBalanceChanged={(newBalance) => {
-            setProfile((prev) => ({ ...prev, balance: newBalance }));
-            setShowTopUpModal(false);
-            showToast(
-              `Top-up successful. New balance: ${newBalance.toLocaleString("en-US")} VND`,
-            );
-          }}
-        />
-      )}
-    </>
+    </AccountLayout>
   );
 };
 
