@@ -1,18 +1,44 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { FiChevronLeft, FiChevronRight, FiFlag } from "react-icons/fi";
+import { useSearchParams } from "react-router-dom";
+import { FiFlag, FiRefreshCw } from "react-icons/fi";
 import axios from "@/lib/axios";
+import {
+  Alert,
+  Badge,
+  Button,
+  EmptyState,
+  FormField,
+  PageHeader,
+  Pagination,
+  Select,
+  Table,
+  TabPanel,
+  Tabs,
+} from "@/common/components/ui";
+import adminFrame from "@/features/admin/components/layout/AdminPage.module.css";
+import publisherFrame from "@/features/publisher/pages/PublisherPage.module.css";
 import { adminProductApi } from "@/features/admin/pages/product-governance/api/adminProductApi";
 import { isUuid } from "@/features/marketplace/model/marketplaceContract";
 import { publisherProductApi } from "@/features/publisher/pages/api/product/api";
 import { listReceivedReports } from "./reportApi";
 import ReportDetailDialog from "./ReportDetailDialog";
-import { ReportStatus, ReportToast } from "./ReportFeedback";
+import { ReportToast } from "./ReportFeedback";
 import { formatReportDate, REPORT_STATUSES, reportDeadline, reportErrorMessage } from "./reportPresentation";
 import useReportResource from "./useReportResource";
 import styles from "./Reports.module.css";
 
 const PAGE_SIZE = 10;
+
+const STATUS_TONES = { PENDING: "warning", ANSWERED: "success", REJECTED: "danger", CANCELLED: "neutral" };
+const STATUS_TABS = [
+  ...Object.entries(REPORT_STATUSES).map(([id, label]) => ({ id, label })),
+  { id: "ALL", label: "All" },
+];
+const SCOPE_OPTIONS = [
+  { value: "", label: "All report types" },
+  { value: "SYSTEM", label: "System report" },
+  { value: "PRODUCT", label: "Product report" },
+];
 const PRODUCTS_PER_PAGE = 100;
 
 async function getProductOptions(inbox, signal) {
@@ -44,16 +70,26 @@ async function getProductOptions(inbox, signal) {
 function Deadline({ report, now }) {
   const countdown = report.status === "PENDING" ? reportDeadline(report.expiresAt, now) : null;
   return (
-    <div className={styles.deadline}>
+    <span className={styles.cellStack}>
       <time dateTime={report.expiresAt}>{formatReportDate(report.expiresAt)}</time>
-      {countdown ? <small className={countdown.urgent ? styles.deadlineUrgent : styles.muted}>{countdown.label}</small> : null}
-    </div>
+      {countdown ? (
+        <span className={countdown.urgent ? styles.cellUrgent : styles.cellSub}>{countdown.label}</span>
+      ) : null}
+    </span>
+  );
+}
+
+function ReportStatusBadge({ status }) {
+  return (
+    <Badge tone={STATUS_TONES[status] ?? "neutral"} dot>
+      {REPORT_STATUSES[status] ?? status}
+    </Badge>
   );
 }
 
 export default function ReceivedReportsPage({ inbox }) {
   const admin = inbox === "admin";
-  const path = `/${inbox}/reports`;
+  const frame = admin ? adminFrame : publisherFrame;
   const [search, setSearch] = useSearchParams();
   const [toast, setToast] = useState(null);
   const [now, setNow] = useState(Date.now);
@@ -81,6 +117,11 @@ export default function ReceivedReportsPage({ inbox }) {
   const waitForProduct = !!productFilter && products.loading && !products.data;
   const reports = useReportResource(waitForProduct ? null : JSON.stringify([inbox, page, status, scope, selectedProduct]), loadReports);
   const loading = waitForProduct || reports.loading;
+  const rows = reports.data?.items ?? [];
+  const pagination = reports.data?.pagination;
+  const totalPages = pagination?.totalPages ?? 0;
+  const totalItems = pagination?.totalItems ?? pagination?.total;
+
   const updateSearch = (changes, replace = false) => {
     const next = new URLSearchParams(search);
     for (const [name, value] of Object.entries(changes)) {
@@ -89,99 +130,178 @@ export default function ReceivedReportsPage({ inbox }) {
     }
     setSearch(next, { replace });
   };
-  const detailLink = (reportId) => {
-    const next = new URLSearchParams(search);
-    next.set("reportId", reportId);
-    return `${path}?${next.toString()}`;
-  };
   const notification = toast ? <ReportToast message={toast} onClose={() => setToast(null)} /> : null;
-  const columns = ["Reporter", ...(admin ? ["Report type"] : []), "Product", "Content", "Status", "Created at", "Response deadline", "Action"];
+  const filtered = status !== "PENDING" || !!scope || !!selectedProduct;
+
+  const columns = [
+    {
+      key: "reporter",
+      header: "Reporter",
+      render: (row) => <strong>@{row.reporter.username}</strong>,
+    },
+    ...(admin
+      ? [{ key: "scope", header: "Report type", render: (row) => (row.product ? "Product" : "System") }]
+      : []),
+    {
+      key: "product",
+      header: "Product",
+      render: (row) =>
+        row.product ? row.product.name ?? "Unnamed product" : <span className={styles.cellSub}>—</span>,
+    },
+    {
+      key: "content",
+      header: "Content",
+      render: (row) => <span className={styles.preview}>{row.contentPreview}</span>,
+    },
+    { key: "status", header: "Status", render: (row) => <ReportStatusBadge status={row.status} /> },
+    {
+      key: "created",
+      header: "Created at",
+      render: (row) => <time dateTime={row.createdAt}>{formatReportDate(row.createdAt)}</time>,
+    },
+    { key: "deadline", header: "Response deadline", render: (row) => <Deadline report={row} now={now} /> },
+    {
+      key: "action",
+      header: "Action",
+      align: "right",
+      render: (row) => (
+        <Button
+          size="sm"
+          variant={row.status === "PENDING" ? "primary" : "secondary"}
+          aria-label={`${row.status === "PENDING" ? "Review" : "View details"} for report ${row.id}`}
+          onClick={(event) => {
+            event.stopPropagation();
+            updateSearch({ reportId: row.id });
+          }}
+        >
+          {row.status === "PENDING" ? "Review" : "View"}
+        </Button>
+      ),
+    },
+  ];
 
   return (
-    <div className={styles.inboxPage}>
-      <section className={styles.main} aria-labelledby="received-reports-title">
-        <h1 id="received-reports-title">Reports</h1>
-        <div className={styles.filters}>
-          <label>Status
-            <select value={status} onChange={(event) => updateSearch({ status: event.target.value, page: null })}>
-              {Object.entries(REPORT_STATUSES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              <option value="ALL">All statuses</option>
-            </select>
-          </label>
-          {admin ? (
-            <label>Report type
-              <select value={scope} onChange={(event) => updateSearch({
-                scope: event.target.value, page: null,
-                ...(event.target.value === "SYSTEM" ? { productId: null } : {}),
-              })}>
-                <option value="">All report types</option>
-                <option value="SYSTEM">System report</option>
-                <option value="PRODUCT">Product report</option>
-              </select>
-            </label>
-          ) : null}
-          <label>Product
-            <select value={selectedProduct}
-              disabled={scope === "SYSTEM" || products.loading || !!products.error || !products.data?.length}
-              onChange={(event) => updateSearch({ productId: event.target.value, page: null })}>
-              <option value="">{products.loading ? "Loading products…" : "All products"}</option>
-              {products.data?.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
-            </select>
-          </label>
+    <div className={frame.page}>
+      <div className={frame.inner}>
+        <PageHeader
+          title="Reports"
+          description={
+            admin
+              ? "System and product reports sent to the admin team. Open one to read the details and respond before its deadline."
+              : "Reports customers sent about your products. Respond before the deadline or they are rejected automatically."
+          }
+          actions={
+            <Button
+              variant="secondary"
+              leftIcon={<FiRefreshCw />}
+              onClick={() => {
+                reports.refresh();
+                if (products.error) products.refresh();
+              }}
+              loading={loading}
+            >
+              Refresh
+            </Button>
+          }
+        />
+
+        <div>
+          <Tabs
+            id="report-status"
+            label="Report status"
+            value={status}
+            onChange={(next) => updateSearch({ status: next === "PENDING" ? null : next, page: null })}
+            items={STATUS_TABS}
+          />
+          <TabPanel tabsId="report-status" id={status} className={styles.kitPanel}>
+            <div className={styles.kitToolbar}>
+              {admin ? (
+                <FormField label="Report type">
+                  <Select
+                    value={scope}
+                    options={SCOPE_OPTIONS}
+                    onChange={(event) => updateSearch({
+                      scope: event.target.value, page: null,
+                      ...(event.target.value === "SYSTEM" ? { productId: null } : {}),
+                    })}
+                  />
+                </FormField>
+              ) : null}
+              <FormField label="Product">
+                <Select
+                  value={selectedProduct}
+                  disabled={scope === "SYSTEM" || products.loading || !!products.error || !products.data?.length}
+                  onChange={(event) => updateSearch({ productId: event.target.value, page: null })}
+                >
+                  <option value="">{products.loading ? "Loading products…" : "All products"}</option>
+                  {products.data?.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+                </Select>
+              </FormField>
+              {scope || selectedProduct ? (
+                <Button variant="ghost" onClick={() => updateSearch({ scope: null, productId: null, page: null })}>
+                  Clear filters
+                </Button>
+              ) : null}
+            </div>
+
+            {products.error ? (
+              <Alert
+                tone="danger"
+                action={<Button size="sm" variant="secondary" onClick={products.refresh}>Retry products</Button>}
+              >
+                {reportErrorMessage(products.error, "Unable to load the product filter.")}
+              </Alert>
+            ) : null}
+
+            <Table
+              caption="Received reports"
+              loading={loading}
+              error={reports.error ? reportErrorMessage(reports.error, "Unable to load received reports.") : undefined}
+              onRetry={reports.refresh}
+              rows={rows}
+              rowKey={(row) => row.id}
+              onRowClick={(row) => updateSearch({ reportId: row.id })}
+              empty={
+                <EmptyState
+                  icon={<FiFlag />}
+                  title={filtered || page > 1 ? "No matching reports" : "No pending reports"}
+                  description={
+                    page > 1
+                      ? "This page is empty."
+                      : filtered
+                        ? "No report matches these filters."
+                        : "New reports that need a response will appear here."
+                  }
+                  action={
+                    page > 1 ? (
+                      <Button variant="secondary" onClick={() => updateSearch({ page: null })}>
+                        Back to first page
+                      </Button>
+                    ) : null
+                  }
+                />
+              }
+              columns={columns}
+            />
+            {!loading && !reports.error && rows.length > 0 && totalPages > 1 ? (
+              <div className={styles.kitPagination}>
+                <Pagination
+                  page={page}
+                  pageCount={totalPages}
+                  total={totalItems}
+                  pageSize={totalItems != null ? PAGE_SIZE : undefined}
+                  onChange={(next) => updateSearch({ page: next > 1 ? next : null })}
+                />
+              </div>
+            ) : null}
+          </TabPanel>
         </div>
-        {products.error ? <p className={styles.fieldError} role="alert">
-          {reportErrorMessage(products.error, "Unable to load the product filter.")}{" "}
-          <button type="button" className={styles.textButton} onClick={products.refresh}>Retry products</button>
-        </p> : null}
-        {loading ? (
-          <div className={styles.skeleton} role="status" aria-label="Loading reports">
-            {[0, 1, 2].map((row) => <div key={row} />)}
-          </div>
-        ) : reports.error ? (
-          <div className={styles.listState} role="alert">
-            <p>{reportErrorMessage(reports.error, "Unable to load received reports.")}</p>
-            <button type="button" className={styles.button} onClick={reports.refresh}>Try again</button>
-          </div>
-        ) : reports.data?.items.length ? (
-          <div className={styles.tablePanel}>
-            <table className={`${styles.table} ${styles.inboxTable}`} aria-label="Received reports">
-              <thead><tr>{columns.map((column) => <th key={column} scope="col">{column}</th>)}</tr></thead>
-              <tbody>{reports.data.items.map((row) => {
-                const action = row.status === "PENDING" ? "Review" : "View details";
-                return (
-                  <tr key={row.id}>
-                    <td data-label="Reporter">@{row.reporter.username}</td>
-                    {admin ? <td data-label="Report type">{row.product ? "Product" : "System"}</td> : null}
-                    <td data-label="Product">{row.product ? row.product.name ?? "Unnamed product" : "—"}</td>
-                    <td data-label="Content"><span className={styles.preview}>{row.contentPreview}</span></td>
-                    <td data-label="Status"><ReportStatus status={row.status} /></td>
-                    <td data-label="Created at"><time dateTime={row.createdAt}>{formatReportDate(row.createdAt)}</time></td>
-                    <td data-label="Response deadline"><Deadline report={row} now={now} /></td>
-                    <td data-label="Action"><Link to={detailLink(row.id)} aria-label={`${action} for report ${row.id}`}>{action}</Link></td>
-                  </tr>
-                );
-              })}</tbody>
-            </table>
-          </div>
-        ) : (
-          <div className={styles.listState}>
-            <FiFlag aria-hidden="true" />
-            <p>{page === 1 && status === "PENDING" && !scope && !selectedProduct ? "No pending reports." : "No reports match this page or filters."}</p>
-            {page > 1 ? <button type="button" className={styles.button} onClick={() => updateSearch({ page: null })}>Back to first page</button> : null}
-          </div>
-        )}
-        {!loading && !reports.error && reports.data?.items.length > 0 && reports.data.pagination.totalPages > 1 ? (
-          <nav className={styles.pagination} aria-label="Report pages">
-            <button type="button" className={styles.iconButton} aria-label="Previous page" disabled={page <= 1} onClick={() => updateSearch({ page: page > 2 ? page - 1 : null })}><FiChevronLeft /></button>
-            <span>Page {page} of {reports.data.pagination.totalPages}</span>
-            <button type="button" className={styles.iconButton} aria-label="Next page" disabled={page >= reports.data.pagination.totalPages} onClick={() => updateSearch({ page: page + 1 })}><FiChevronRight /></button>
-          </nav>
-        ) : null}
+
         {id ? <ReportDetailDialog key={id} id={id} inbox={inbox}
           onClose={() => updateSearch({ reportId: null }, true)}
           onAnswered={() => { setToast("Response submitted"); reports.refresh(); }}
           onChanged={reports.refresh} notification={notification} /> : notification}
-      </section>
+      </div>
     </div>
   );
 }

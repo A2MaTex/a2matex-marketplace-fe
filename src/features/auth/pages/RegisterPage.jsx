@@ -192,10 +192,12 @@ const RegisterPage = () => {
 
   return (
     <AuthPageLayout
-      headline="One account for the whole platform"
+      headline="One account"
+      headlineAccent="for the whole platform."
       description="Buy and run automation tools, or build and publish your own with Studio."
+      wide
     >
-      <section className={styles.card} aria-labelledby="register-title">
+      <section className={`${styles.card} ${styles.compact}`} aria-labelledby="register-title">
         <div className={styles.header}>
           <h2 className={styles.title} id="register-title">Create your account</h2>
           <p className={styles.subtitle}>
@@ -211,25 +213,27 @@ const RegisterPage = () => {
         )}
 
         <form onSubmit={handleSubmit} noValidate className={styles.form}>
-          <TextField
-            label="Full name"
-            name="fullName"
-            autoComplete="name"
-            leftIcon={<UserIcon />}
-            value={form.fullName}
-            onChange={handleChange}
-            error={errors.fullName}
-          />
+          <div className={styles.fieldGrid}>
+            <TextField
+              label="Full name"
+              name="fullName"
+              autoComplete="name"
+              leftIcon={<UserIcon />}
+              value={form.fullName}
+              onChange={handleChange}
+              error={errors.fullName}
+            />
 
-          <TextField
-            label="Username"
-            name="username"
-            autoComplete="username"
-            leftIcon={<UserIcon />}
-            value={form.username}
-            onChange={handleChange}
-            error={errors.username}
-          />
+            <TextField
+              label="Username"
+              name="username"
+              autoComplete="username"
+              leftIcon={<UserIcon />}
+              value={form.username}
+              onChange={handleChange}
+              error={errors.username}
+            />
+          </div>
 
           <TextField
             label="Email address"
@@ -242,27 +246,29 @@ const RegisterPage = () => {
             error={errors.email}
           />
 
-          <TextField
-            label="Password"
-            name="password"
-            type="password"
-            autoComplete="new-password"
-            leftIcon={<LockIcon />}
-            value={form.password}
-            onChange={handleChange}
-            error={errors.password}
-          />
+          <div className={styles.fieldGrid}>
+            <TextField
+              label="Password"
+              name="password"
+              type="password"
+              autoComplete="new-password"
+              leftIcon={<LockIcon />}
+              value={form.password}
+              onChange={handleChange}
+              error={errors.password}
+            />
 
-          <TextField
-            label="Confirm password"
-            name="confirmPassword"
-            type="password"
-            autoComplete="new-password"
-            leftIcon={<RefreshLockIcon />}
-            value={form.confirmPassword}
-            onChange={handleChange}
-            error={errors.confirmPassword}
-          />
+            <TextField
+              label="Confirm password"
+              name="confirmPassword"
+              type="password"
+              autoComplete="new-password"
+              leftIcon={<RefreshLockIcon />}
+              value={form.confirmPassword}
+              onChange={handleChange}
+              error={errors.confirmPassword}
+            />
+          </div>
 
           {/* OTP row */}
           <div className={styles.otpRow}>
