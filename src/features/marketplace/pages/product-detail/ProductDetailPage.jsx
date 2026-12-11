@@ -8,6 +8,7 @@ import {
   FiChevronRight,
   FiCode,
   FiRefreshCw,
+  FiShield,
   FiUser,
 } from "react-icons/fi";
 import PurchaseConfirmationDialog from "@/features/commerce/components/PurchaseConfirmationDialog";
@@ -56,6 +57,67 @@ function ProductIcon({ product }) {
       alt=""
       onError={() => setFailed(true)}
     />
+  );
+}
+
+// `capabilities === null` nghĩa là backend chưa hề báo quyền (bản chưa có spec 015), khác hẳn
+// mảng rỗng là "đã báo, không cần quyền nào". Trường hợp đó không hiện gì, vì dựng cảnh báo
+// trên một thứ chưa từng được báo là cảnh báo sai trên mọi sản phẩm.
+function PermissionsSection({ capabilities, unknown }) {
+  if (capabilities === null) return null;
+
+  const sensitive = capabilities.some((capability) => capability.isSensitive);
+
+  return (
+    <section className={styles.requirements} aria-labelledby="permissions-heading">
+      <div className={styles.sectionHeading}>
+        <span>Device access</span>
+        <h2 id="permissions-heading">Permissions this product needs</h2>
+      </div>
+
+      {unknown || sensitive ? (
+        <div className={styles.permissionAlert} role="note">
+          <FiAlertTriangle aria-hidden="true" />
+          <div>
+            <strong>
+              {unknown
+                ? "We could not determine what this product will access"
+                : "This product requests sensitive access to your device"}
+            </strong>
+            <p>
+              {unknown
+                ? "Treat it as if it can control your device. Contact the publisher before you buy."
+                : "Review the list below before you buy. It runs on your own device."}
+            </p>
+          </div>
+        </div>
+      ) : null}
+
+      {!unknown && capabilities.length === 0 ? (
+        <p className={styles.muted}>This product does not request any device access.</p>
+      ) : null}
+
+      {capabilities.length > 0 ? (
+        <ul className={styles.permissionList}>
+          {capabilities.map((capability) => (
+            <li key={capability.code}>
+              {capability.isSensitive ? (
+                <FiAlertTriangle className={styles.permissionSensitive} aria-hidden="true" />
+              ) : (
+                <FiShield aria-hidden="true" />
+              )}
+              <div>
+                <strong>{capability.name}</strong>
+                {capability.description ? <p>{capability.description}</p> : null}
+              </div>
+              {capability.isSensitive ? (
+                <span className={styles.permissionTag}>Sensitive</span>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
   );
 }
 
@@ -203,6 +265,11 @@ export default function ProductDetailPage() {
                 <div><FiCode aria-hidden="true" /><span>Runtime</span><strong>{product.currentRelease.minimumRuntimeVersion}+</strong></div>
               </div>
             </section>
+
+            <PermissionsSection
+              capabilities={product.requiredCapabilities}
+              unknown={product.requiredCapabilitiesUnknown}
+            />
 
             <section className={styles.contentCard} aria-labelledby="description-heading">
               <div className={styles.sectionHeading}>
