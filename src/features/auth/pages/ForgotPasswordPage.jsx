@@ -470,8 +470,7 @@ const ForgotPasswordPage = () => {
 
   return (
     <AuthPageLayout
-      headline="Get back"
-      headlineAccent="into your account."
+      headline="Get back into your account"
       description="Reset your password in three short steps. Accounts that sign in with Google or GitHub don't have a password to reset."
     >
       <div className={styles.stack}>

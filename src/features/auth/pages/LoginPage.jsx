@@ -117,8 +117,7 @@ const LoginPage = () => {
 
   return (
     <AuthPageLayout
-      headline="Welcome back"
-      headlineAccent="to A2MaTeX."
+      headline="Welcome back to A2MaTeX"
       description="Sign in to buy tools, run them with the Launcher, or manage what you publish."
     >
       <section className={styles.card} aria-labelledby="login-title">
