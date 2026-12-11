@@ -32,6 +32,17 @@
 .requirementGrid > div { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 9px; padding: 15px 2px; border-bottom: 1px solid rgba(139, 181, 195, 0.13); color: #72ddd3; }
 .requirementGrid span { color: #7c879d; font-size: 12px; }
 .requirementGrid strong { color: #dfe6f2; font-size: 12px; }
+.permissionAlert { display: flex; align-items: flex-start; gap: 11px; margin-bottom: 18px; padding: 14px 15px; border: 1px solid rgba(249, 183, 80, 0.2); border-radius: 12px; background: rgba(249, 183, 80, 0.055); }
+.permissionAlert > svg { flex: 0 0 auto; width: 16px; height: 19px; color: #f3b853; font-size: 16px; }
+.permissionAlert strong { display: block; color: #e7f0f4; font-size: 13px; line-height: 19px; }
+.permissionAlert p { margin: 3px 0 0; color: #7f8e9f; font-size: 12px; line-height: 1.55; }
+.permissionList { display: grid; margin: 0; padding: 0; gap: 2px; list-style: none; }
+.permissionList > li { display: grid; grid-template-columns: auto 1fr auto; align-items: start; gap: 10px; padding: 14px 2px; border-bottom: 1px solid rgba(139, 181, 195, 0.13); }
+.permissionList > li > svg { width: 15px; height: 19px; color: #72ddd3; font-size: 15px; }
+.permissionSensitive { color: #f3b853 !important; }
+.permissionList strong { display: block; color: #dfe6f2; font-size: 13px; line-height: 19px; }
+.permissionList p { margin: 4px 0 0; color: #7f8ba1; font-size: 12px; line-height: 1.6; }
+.permissionTag { align-self: center; padding: 3px 8px; border: 1px solid rgba(249, 183, 80, 0.26); border-radius: 999px; color: #f3b853; font-size: 10px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
 .richContent { color: #a1abbd; font-size: 14px; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
 .richContent > :first-child { margin-top: 0; }
 .richContent > :last-child { margin-bottom: 0; }
@@ -56,5 +67,5 @@
 .loadingSide { height: 330px; }
 @keyframes shimmer { to { background-position: -200% 0; } }
 @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } .sidebar { order: -1; } .loadingLayout { grid-template-columns: 1fr; } .loadingSide { display: none; } }
-@media (max-width: 640px) { .page { padding-top: 20px; } .container { width: min(100% - 28px, 1120px); } .heroCard { padding: 24px 0 38px; flex-direction: column; } .productIcon { width: 70px; height: 70px; flex-basis: 70px; } .metaRow { align-items: flex-start; flex-direction: column; gap: 8px; } .layout, .singleLayout { margin-top: 30px; } .requirements, .contentCard, .offerCard { margin-top: 36px; padding-top: 30px; } .requirementGrid { grid-template-columns: 1fr; } .stateActions { flex-direction: column; } }
+@media (max-width: 640px) { .page { padding-top: 20px; } .container { width: min(100% - 28px, 1120px); } .heroCard { padding: 24px 0 38px; flex-direction: column; } .productIcon { width: 70px; height: 70px; flex-basis: 70px; } .metaRow { align-items: flex-start; flex-direction: column; gap: 8px; } .layout, .singleLayout { margin-top: 30px; } .requirements, .contentCard, .offerCard { margin-top: 36px; padding-top: 30px; } .requirementGrid { grid-template-columns: 1fr; } .permissionList > li { grid-template-columns: auto 1fr; } .permissionTag { grid-column: 2; justify-self: start; margin-top: 7px; } .stateActions { flex-direction: column; } }
 @media (prefers-reduced-motion: reduce) { .loadingLine, .loadingMain, .loadingSide { animation: none; } }

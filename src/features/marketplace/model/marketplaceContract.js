@@ -144,6 +144,53 @@ const parseMinimumSubscriptionOffer = (value, label) => {
   };
 };
 
+// Backend chỉ trả `code`; `name`/`description`/`isSensitive` nó tra live từ bảng Capability
+// và có thể không tra được. Khác mọi parser trong file này, chỗ này KHÔNG ném lỗi khi dữ liệu
+// lạ: ném là cả trang sản phẩm thành "Unable to load", tức là người mua mất luôn phần cảnh
+// báo — tệ hơn hẳn so với hiện một mục thiếu chữ. Nên dữ liệu hỏng bị kéo về phía an toàn.
+const parseCapability = (value) => {
+  if (!isObject(value) || typeof value.code !== "string" || value.code.length === 0) {
+    return null;
+  }
+  return {
+    code: value.code,
+    name:
+      typeof value.name === "string" && value.name.length > 0
+        ? value.name
+        : value.code,
+    description:
+      typeof value.description === "string" && value.description.length > 0
+        ? value.description
+        : null,
+    // Không đọc được cờ thì coi là nhạy cảm, không phải ngược lại.
+    isSensitive: value.isSensitive !== false,
+  };
+};
+
+// Ba trạng thái, và `null` là trạng thái thứ ba:
+//   null  — backend chưa hề báo quyền (bản cũ chưa deploy). Trang không hiện gì.
+//   []    — đã báo, sản phẩm không cần quyền nào.
+//   [...] — đã báo, có quyền.
+// Gộp `null` với `[]` là trong lúc FE lên trước BE, mọi sản phẩm đều mang nhãn "không cần
+// quyền" hoặc đều cảnh báo sai — cả hai đều dạy người dùng bỏ qua cảnh báo này.
+const parseCapabilitySection = (product) => {
+  const list = product.requiredCapabilities;
+  const flag = product.requiredCapabilitiesUnknown;
+
+  if (list === undefined && flag === undefined) {
+    return { requiredCapabilities: null, requiredCapabilitiesUnknown: false };
+  }
+
+  return {
+    requiredCapabilities: Array.isArray(list)
+      ? list.map(parseCapability).filter(Boolean)
+      : [],
+    // Backend báo quyền nhưng cờ hỏng hoặc thiếu ⇒ coi như không xác định được.
+    requiredCapabilitiesUnknown:
+      typeof flag === "boolean" ? flag : true,
+  };
+};
+
 export const parseMarketplaceProductSummary = (
   value,
   label = "product",
@@ -197,6 +244,7 @@ export const parseMarketplaceProductDetail = (
     offers: product.offers.map((item, index) =>
       parseMarketplaceOffer(item, `${label}.offers[${index}]`),
     ),
+    ...parseCapabilitySection(product),
   };
 };
 
